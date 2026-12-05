@@ -64,6 +64,14 @@
     --toast-fg: light-dark(#FFFFFF, #0F1A1E);
     --toast-act: light-dark(#8FC1F2, #2F5F8F); /* singurul albastru al lui „Anulează” (limbaj-agenda.md §3, §8) */
     --verde-text: light-dark(#2F7A4A, #5FB77E); /* textul verde (titlul Cumpărăturilor): ≥ 4,5:1 pe orice fond al paginii (P6.9b, 8 nov); fondurile și semnele verzi rămân */
+    /* cercul stării din inventar (registrul, 4 dec, 17:32, planșa `inventar-hotarat.png`): verdele frunzuliței (10 nov),
+       galbenul și roșul planșei; doar ca fond de cerc, nu ca text */
+    --stare-destul: light-dark(#46A02A, #52B434);
+    --stare-putin: light-dark(#E2A21C, #E5A54B);
+    --stare-deloc: light-dark(#D25A4C, #E07A6E);
+    /* linia semnului unui aliment vegetal (`fisa-mancare.md`, Rândul: „contur verde pentru tot ce e vegetal”, #46A02A /
+       #52B434; planșa 09): același verde al frunzuliței, ca rol al liniei, nu al cercului */
+    --semn-vegetal: var(--stare-destul);
     --verde-lista: #3F8F5A; /* titlul și jetonul Cumpărăturilor; Gata în glisare (limbaj-agenda.md §3) */
     /* jetoanele rotunde ale listelor (pagina Liste; desenul `liste.mjs`): fiecare iconiță de listă are culoarea ei */
     --lista-cart: var(--verde-lista); --lista-home: #2F6FB0; --lista-biberon: #B7791F; --lista-geanta: #8A5CC2;
@@ -77,6 +85,8 @@
     --semn-c-albastru: light-dark(#3A6EA5, #4A7AAC); --semn-c-petrol: light-dark(#2F6F73, #488084);
     --semn-c-salvie: light-dark(#4F7F5E, #538261); --semn-c-indigo: light-dark(#4E5AA6, #6A74B4);
     --semn-c-pruna: light-dark(#76598A, #866D98); --semn-c-grafit: light-dark(#5B6770, #6F7981);
+    /* culoarea domeniului Mâncare (iconița spațiului): perechea verde din registru, 25 oct, 16:53 (#2E7D4F / #8FD1A8) */
+    --domeniu-mancare: light-dark(#2E7D4F, #8FD1A8);
     --on-act: #FFFFFF;
     --scrim: rgba(0, 0, 0, .28);
     --sh-x: light-dark(#E4E4EA, #3A3A3C); /* × din antetul foii */
@@ -101,6 +111,7 @@
     --t-15: calc(15px + var(--d));
     --t-14: calc(14px + var(--d)); /* doar coloana orelor din listă și banda de stare */
     --t-13: calc(13px + var(--d));
+    --t-11: calc(11px + var(--d)); /* numele filelor din bara de jos (registrul, 29 nov, 17:27) */
     --t-12: calc(12px + var(--d));
     --lh-34: calc(41px + var(--d));
     --lh-28: calc(34px + var(--d));
@@ -111,6 +122,7 @@
     --lh-15: calc(20px + var(--d));
     --lh-14: calc(19px + var(--d));
     --lh-13: calc(18px + var(--d));
+    --lh-11: calc(13px + var(--d));
     --lh-12: calc(16px + var(--d));
     /* numele vechi (ecranele B1, până la B2): alias spre treapta nouă cea mai apropiată */
     --t-sec: var(--t-15);
@@ -137,6 +149,8 @@
     /* mărimi */
     --tap: 44px;
     --row-1: 44px;
+    --meniu-aer-ancora: 6px; /* între ancoră (⋯, rândul ținut) și meniul ancorat; valoarea veche din `ancorat.js`, mutată aici (5 dec) */
+    --meniu-min: 120px; /* cel mai jos până la care se scurtează un meniu care nu încape (cam trei rânduri); idem */
     --fereastra-mica: 250px; /* lățimea fixă a meniurilor ⋯ și a listelor desenate (Gabriel, 16 nov: peste tot 260) */
     --row-meniu: 42px; /* rândul meniurilor și al listelor desenate: excepția de la ținta de 44 (rânduri lipite, ca la Apple; FF-LD) */
     --row-g: 52px; /* rândul unui grup (Setări, foi) */
@@ -151,8 +165,21 @@
     /* Piesele comune (registrul, 16 nov, seara; valorile și piesele în `docs/referinte/piese-catalog-16-nov/catalog.md`, „Tokenurile”):
        ferestrele, capul, rândul, grupul. Nicio fereastră nu stă încă pe ele (PC-A, PC-B, PC-C); poarta numără numerele proprii rămase. */
     --fereastra-raza: 32px; /* colțurile meniurilor și ale fișei */
-    --fereastra-margine: var(--s-4); /* fișa față de marginile ecranului (registrul, 17 nov: 16, înlocuiește 12) */
+    --fereastra-margine: var(--s-2); /* fișa față de marginile ecranului (registrul, 3 dec, 15:28 (3): 8, înlocuiește 16 din 17 nov) */
     --sticla-groasa-blur: blur(20px) saturate(180%);
+    /* bara de jos (registrul, 29 nov, 10:12–17:56; predarea §2): sticla suspendată, „+” așezat pe ea, fila aleasă discretă */
+    --bara-jos: max(var(--s-3), calc(env(safe-area-inset-bottom, 0px) - 18px)); /* distanța barei de jos de margine: concentrică cu colțul ecranului (34 − 18 = 16 pe iPhone 11; registrul, 29 nov, 16:02) */
+    /* banda antetului după derulare (registrul, 29 nov, 13:51–13:57): sticla și marginea de jos moale, fără linie */
+    --banda-sticla: color-mix(in srgb, var(--surface) 72%, transparent);
+    --banda-sticla-pagina: color-mix(in srgb, var(--bg) 72%, transparent); /* banda ecranelor pe `--bg` (Setări) */
+    --banda-moale: 14px; --banda-moale-masca: 22px;
+    --bara-sticla: light-dark(rgba(255, 255, 255, .5), rgba(30, 44, 49, .5));
+    --bara-sticla-blur: blur(10px) saturate(180%);
+    --bara-umbra: 0 6px 22px rgba(0, 0, 0, .14), 0 1px 3px rgba(0, 0, 0, .06),
+      inset 0 1px 0 light-dark(rgba(255, 255, 255, .9), rgba(255, 255, 255, .1)),
+      inset 0 0 0 .5px light-dark(rgba(0, 0, 0, .08), rgba(255, 255, 255, .12));
+    --bara-plus-umbra: inset 0 1px 0 rgba(255, 255, 255, .24), inset 0 -1px 0 rgba(0, 0, 0, .1), 0 1px 4px rgba(0, 0, 0, .16);
+    --bara-fila-aleasa: light-dark(rgba(0, 0, 0, .05), rgba(255, 255, 255, .08));
     --meniu-linie-inset: var(--s-6); /* linia de grup a meniului, de la 24 la 24 */
     --row-citit: 44px; /* rândul de citit (fișa) */
     --row-sub: calc(var(--row-g) + var(--s-1)); /* rândul cu subtitlu (56) și plăcuța foii; un singur token pentru 56 (18 nov) */
@@ -164,8 +191,8 @@
     --maner-h: 4px;
     --maner-sus: 6px;
     --maner-culoare: color-mix(in srgb, var(--ink) 30%, transparent);
-    --bara-dupa: 24px; /* capul de bară: B, de la literele titlului la primul lucru */
     --cap-sus: 32px; /* capul de conținut (fișa, „Se repetă”): A */
+    --cap-jos: 30px; /* capul de conținut: B, de la literele titlului la prima linie (registrul, 16 nov, seara) */
     --r-grup: var(--r-lg); /* colțurile cardurilor din foi și pagini */
     --rand-linie-dr: var(--s-4); /* linia dintre rânduri se oprește la 16 de dreapta */
     --pal: light-dark(#E3EAF2, #22303D); /* butonul pal, fără contur: acțiune secundară sau „făcut” */
@@ -189,8 +216,22 @@
     --linie: 1px; /* grosimea liniei, peste tot (CSS px) */
     --ic-sageata: 14px; /* iconițele pe rol */
     --ic-mica: 16px;
+    /* Valoare–săgeată (registrul, 5 dec, ~14:30): distanța VĂZUTĂ, de la glifa valorii sau a contorului
+       la trăsătura săgeții (⌃, ›, ⌃⌄), e 6 peste tot (Gabriel, 5 dec, ~15:30: cât se vede în Agenda la „● 6 ⌄”, pe cifrele mici ale listelor; Agenda își păstrează piesa ei). Iconițele Lucide (24) au gol desenat în stânga
+       trăsăturii: x-ul cel mai mic al căii minus jumătatea trăsăturii (1,8, `icon()` din v.js), ca fracție
+       din 24. Spațiul dintre cutii = 6 minus golul săgeții; se scade din partea textului (gap sau margine
+       pe valoare), săgeata rămâne pe axa ei din dreapta. */
+    --valoare-sageata: 6px;
+    --gol-chev: calc((9 - .9) / 24); /* ›  `m9 18 6-6-6-6` */
+    --gol-chev-v: calc((6 - .9) / 24); /* ⌃ ⌄  `m18 15-6-6-6 6`, `m6 9 6 6 6-6` */
+    --gol-chevs: calc((7 - .9) / 24); /* ⌃⌄  `m7 15 5 5 5-5`, `m7 9 5-5 5 5` (`chevrons-up-down`, `sus-jos`) */
+    --aer-chev: calc(var(--valoare-sageata) - var(--gol-chev) * var(--ic-sageata)); /* › de 14 */
+    --aer-chev-mic: calc(var(--valoare-sageata) - var(--gol-chev) * var(--ic-mica)); /* › de 16 */
+    --aer-pliere: calc(var(--valoare-sageata) - var(--gol-chev-v) * var(--ic-sageata)); /* ⌃ ⌄ de 14 */
+    --aer-alege: calc(var(--valoare-sageata) - var(--gol-chevs) * var(--ic-mica)); /* ⌃⌄ de 16 */
     --ic-rand: calc(20px + var(--d)); /* rând și meniu; crește cu textul, +2 / +4 (registrul, 17 nov, G5; desenele nu) */
     --ic-bara: calc(22px + var(--d)); /* bara de jos; crește cu textul */
+    --ic-plus: 26px; --ic-plus-strans: 22px; /* semnul „+” din bara de jos, întinsă / strânsă (29 nov) */
     --bifa-rand: 22px; /* cercul de bifă în rând */
     --bifa-cap: 26px; /* în capul fișei sau al foii */
     --insigna: 18px;
@@ -471,7 +512,7 @@ html, body { background: var(--bg); color: var(--ink); }
     position: fixed;
     left: max(var(--s-4), calc(50% - 264px));
     right: max(var(--s-4), calc(50% - 264px));
-    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--bara-jos) + var(--row-sub) + 14px); /* 14 deasupra barei de jos întinse (limbaj §6) */
     z-index: var(--z-mesaj);
     display: flex;
     flex-wrap: wrap;
@@ -498,7 +539,10 @@ html, body { background: var(--bg); color: var(--ink); }
 
   /* pagina fixă cât e deschisă o foaie (tastatura.js, `fixeazaPagina`): nu mai are unde fi împinsă la focus */
   html.ui-fix, html.ui-fix body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-  html.ui-fix body { position: fixed; left: 0; right: 0; width: 100%; }
+  /* corpul fix urcă cu `top: -derulare` (tastatura.js): fără `bottom: 0` i-ar rămâne înălțimea ecranului și ar lăsa jos, cât
+     fusese derulat, o bandă din fondul ferestrei (5 dec: Alimente derulată, fișa porțiilor); cu `top` și `bottom`, corpul
+     are ecranul plus derularea și fondul paginii ajunge până jos */
+  html.ui-fix body { position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: auto; }
 
   /* textul nu se taie niciodată (standardul, 6): se rupe pe rânduri; când nu mai rămân 160 px lângă acțiuni,
      acțiunile trec dedesubt, aliniate la dreapta */
@@ -786,8 +830,12 @@ html, body { background: var(--bg); color: var(--ink); }
     flex: none; white-space: nowrap; font-size: var(--t-15);
     line-height: var(--lh-15); font-variant-numeric: tabular-nums; color: var(--muted);
   }
+  .k-v[data-ton="chihlimbar"] { color: var(--chihlimbar); }   /* termenul de azi, de mâine sau trecut: atenție, doar ca semn */
   .k-chev { flex: none; display: grid; place-items: center; color: var(--cerc-contur); }
   .k-chev .ui-i { width: var(--ic-sageata); height: var(--ic-sageata); stroke-width: 2.4; }
+  /* valoarea lângă ›: 6 văzut (5 dec, ~14:30; `--aer-chev`, tokenuri.css); săgeata rămâne la capăt,
+     valoarea se apropie */
+  .k-v + .k-chev { margin-inline-start: calc(var(--aer-chev) - var(--s-2)); }
 
   /* fereastra liberă: rând punctat, text gri, + accent la capăt */
   .k-pct {
@@ -1083,6 +1131,8 @@ html, body { background: var(--bg); color: var(--ink); }
   .k-fr-l small { display: block; color: var(--muted); font: 400 var(--t-13) / var(--lh-13) var(--f-body); }
   .k-fr-c { display: flex; flex: none; align-items: center; gap: var(--s-2); color: var(--muted); }
   .k-fr-v { color: var(--muted); }
+  /* valoarea aleasă lângă › de 16: 6 văzut (5 dec, ~14:30; `--aer-chev-mic`, tokenuri.css) */
+  .k-fr-v + [data-ic="chev"] { margin-inline-start: calc(var(--aer-chev-mic) - var(--s-2)); }
   .k-fr-deschide:active { background: var(--apasat); }
 
   /* câmpul de text */
@@ -1241,6 +1291,8 @@ html, body { background: var(--bg); color: var(--ink); }
     font-weight: 600;
   }
   .k-seg-b:active { transform: none; }
+  /* varianta care nu e gata (`a.curand`): stinsă, spune „Indisponibil” la atingere (Gabriel, 16 nov) */
+  .k-seg-b[aria-disabled="true"] { opacity: var(--stins); }
   /* într-un rând de grup (Setări › Dimensiunea) segmentul stă lângă etichetă: textul de 13 (cât avea) și aer mai mic, ca ambele să încapă;
      dacă nu încape, derulează în capsulă (propunere pentru Gabriel: eticheta deasupra, pe tot rândul) */
   .k-st-r > .k-seg { flex: 0 1 auto; min-width: 0; }
@@ -1323,6 +1375,8 @@ html, body { background: var(--bg); color: var(--ink); }
     font: 400 var(--t-17) / var(--lh-17) var(--f-body);
   }
   .k-timp-v { justify-content: flex-end; gap: var(--s-1); color: var(--accent); }
+  /* data și ora lângă › de 16: 6 văzut (5 dec, ~14:30; `--aer-chev-mic`, tokenuri.css) */
+  .k-timp-v > [data-ic="chev"] { margin-inline-start: calc(var(--aer-chev-mic) - var(--s-1)); }
   .k-timp-z.gol { color: var(--muted); }
   .k-timp-pct { padding: 0 var(--s-1); color: var(--muted); }
   .k-timp-r svg { flex: none; color: var(--muted); transition: transform var(--dur-2) var(--arc); }
@@ -1421,14 +1475,14 @@ html, body { background: var(--bg); color: var(--ink); }
   .k-rot-card:active::before { background: var(--line); }
 }
 
-/* Cărămizile C · antetul (pachet 2.2). Bara lipită sus (înapoi · titlul mic · controale) rămâne pe loc; titlul mare
-   34/700 curge cu pagina. La `data-strans` (pus de pagina/caramizi/antet.js) bara capătă sticlă și linia de 0,5 px,
-   iar titlul mic 17/600 se arată centrat. Lățimea întreagă și urcarea sub marginea de sus a paginii: schelet.css.
+/* Cărămizile C · antetul ecranelor fără Agendă (Setări, ecranele „curând”): aceeași bandă ca a Agendei (`zi.css`, `.k-zi-cap`;
+   registrul, 29 nov; predarea §3): 56, ‹ · titlul 20/600 cu subtitlul · controalele; după derulare, sticla cu marginea de jos
+   moale, fără linie (`data-sticla` pe :root, pus de pagina/caramizi/antet.js). Lățimea întreagă și urcarea sub marginea de
+   sus a paginii: schelet.css.
    Variabile locale (ST-A, 17 nov):
-   --antet-mic-rez: locul rezervat de o parte și de alta a titlului mic (două butoane de 44 și 16 aer), ca titlul să nu atingă controalele;
    --antet-capsula-buton: lățimea fiecărui buton din capsula cu două butoane (⋯ 🔍), mai lat ca cercul de 44, ca ținta să rămână 44 pe înălțime. */
 @layer componente {
-  :root { --antet-mic-rez: calc(2 * var(--antet-buton) + var(--s-4)); --antet-capsula-buton: 48px; }
+  :root { --antet-capsula-buton: 48px; }
   .k-antet { display: contents; }
   .k-antet-bara {
     position: sticky;
@@ -1436,65 +1490,49 @@ html, body { background: var(--bg); color: var(--ink); }
     z-index: var(--z-cap);
     display: flex;
     align-items: center;
-    min-height: calc(var(--antet-buton) + env(safe-area-inset-top, 0px));
-    padding-top: env(safe-area-inset-top, 0px);
+    box-sizing: border-box;
+    min-height: calc(var(--row-sub) + env(safe-area-inset-top, 0px));
+    padding-top: calc(env(safe-area-inset-top, 0px) + (var(--row-sub) - var(--antet-buton)) / 2);
+    padding-bottom: calc((var(--row-sub) - var(--antet-buton)) / 2);
     isolation: isolate;
   }
-  .k-antet-bara::before,
-  .k-antet-bara::after {
+  .k-antet-bara::before {
     content: "";
     position: absolute;
     z-index: -1;
-    inset: 0;
+    inset: 0 0 calc(-1 * var(--banda-moale)) 0;
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--dur-1) ease;
-  }
-  .k-antet-bara::before {
-    background: var(--glass);
+    background: var(--banda-sticla-pagina);
     -webkit-backdrop-filter: var(--sticla-groasa-blur);
     backdrop-filter: var(--sticla-groasa-blur);
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--banda-moale-masca)), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--banda-moale-masca)), transparent);
+    transition: opacity var(--dur-1) ease;
   }
-  .k-antet-bara::after { top: auto; height: var(--linie); background: var(--line); }
-  .k-antet[data-strans] .k-antet-bara::before,
-  .k-antet[data-strans] .k-antet-bara::after { opacity: 1; }
+  :root[data-sticla] .k-antet-bara::before { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .k-antet-bara::before { transition: none; } }
 
   /* cercul vizibil (44, `--antet-buton`) stă la 18 de margine (`--antet-margine`): bara are 16 de margine, deci cutia intră 2 px */
   .k-antet-st { flex: none; display: flex; margin-left: calc(var(--antet-margine) - var(--s-4)); }
+  .k-antet-st:empty { display: none; }
   .k-antet-dr { flex: none; display: flex; gap: var(--s-2); margin-left: auto; margin-right: calc(var(--antet-margine) - var(--s-4)); }
-  .k-antet-mic {
-    position: absolute;
-    left: var(--antet-mic-rez);
-    right: var(--antet-mic-rez);
-    bottom: 0;
-    height: var(--tap);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font: 600 var(--t-17) / var(--lh-17) var(--f-body);
-    white-space: nowrap;
-    overflow: hidden;
-    opacity: 0;
-    transform: translateY(var(--s-1));
-    transition: opacity var(--dur-1) ease, transform var(--dur-1) ease;
-    pointer-events: none;
-  }
-  .k-antet[data-strans] .k-antet-mic { opacity: 1; transform: none; }
-
+  .k-antet-tt { flex: 1; min-width: 0; padding: 0 var(--s-2) 0 var(--s-3); }
+  .k-antet-st:empty + .k-antet-tt { padding-left: 0; }
   .k-antet-t {
-    font: 700 var(--t-34) / var(--lh-34) var(--f-body);
+    margin: 0;
+    font: 600 var(--t-20) / var(--lh-20) var(--f-body);
     white-space: nowrap;
     overflow: hidden;
   }
   .k-antet-sub {
-    margin-top: var(--s-1);
-    font: 400 var(--t-15) / var(--lh-15) var(--f-body);
+    margin: 0;
+    font: 500 var(--t-13) / var(--lh-13) var(--f-body);
     color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
   }
-  .k-antet + * { margin-top: var(--s-4); }
-
-  /* fără ‹ și fără butoane, bara goală nu împinge titlul în jos: titlul urcă sub ea (bara apare doar strânsă) */
-  .k-antet:not(:has(.k-antet-bara button)) .k-antet-t { margin-top: calc(var(--s-6) * -1); }
+  .k-antet + * { margin-top: var(--s-2); }
 
   /* mai multe controale în dreapta: o singură capsulă de sticlă, ca în iOS 26 [⋯ 🔍] */
   .k-antet-dr:has(> :nth-child(2)) {
@@ -1641,12 +1679,14 @@ html, body { background: var(--bg); color: var(--ink); }
   .k-lista-nat { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: var(--camp-nativ-text); border: 0; }
 }
 
-/* Cărămizile C · bara de jos (pachet 2.1; hotărârea din lot: FIXĂ, nu se micșorează). Capsulă plutitoare de sticlă
-   cu patru file egale și, separat în dreapta, cercul Notează în accent. 8 px peste safe-area (minimum 12), margini 16.
+/* Cărămizile C · bara de jos. Regulile generale (`.k-bara`, `.k-bara-file`, `.k-fila`) sunt ale ambelor bare: bara de jos și
+   bara acțiunilor din selecție (`selectie.js`, `.k-sl-bar`). Forma barei de jos (`.k-bara-jos`, registrul 29 nov; predarea
+   `docs/predare-29-nov-antet-bara.md` §2) stă în al doilea bloc: capsula de sticlă de 56, „+” în mijloc, numele sub iconițe, fila
+   aleasă discretă, strângerea la 44 după `--bjs` (0 întinsă → 1 strânsă; o scrie doar `bara-strange.js`).
    Variabile locale (ST-A, 17 nov):
-   --bara-h: înălțimea capsulei și diametrul cercului Notează (aceeași, ca să stea pe un rând);
-   --fila-gap: între iconiță și etichetă în filă, strâns ca fila să încapă în capsulă;
-   --punct-atentie: punctul de atenție de pe Notează (14, chihlimbar, cu inel; rândul de detaliu din 5 nov, 22:55). */
+   --bara-h: înălțimea capsulei (bara selecției; bara de jos o socotește din `--bjs`);
+   --fila-gap: între iconiță și etichetă în filă;
+   --punct-atentie: punctul de atenție de pe „+” și de pe filă (14, chihlimbar, cu inel; rândul de detaliu din 5 nov, 22:55). */
 @layer componente {
   :root { --bara-h: 62px; --fila-gap: 2px; --punct-atentie: 14px; }
   .k-bara {
@@ -1737,6 +1777,58 @@ html, body { background: var(--bg); color: var(--ink); }
   }
 }
 
+/* Bara de jos (29 nov). Valorile din predare §2; `--bjs` curge din `bara-strange.js` (fără tranziții CSS: forma urmează ținta pe cadre). */
+@layer componente {
+  :root { --bjs: 0; }
+  .k-bara-jos {
+    --bara-plina: var(--row-sub);                          /* 56 întinsă */
+    --bara-h: calc(var(--bara-plina) - (var(--row-sub) - var(--tap)) * var(--bjs)); /* → 44 strânsă */
+    --bara-lat: 300px;                                     /* număr propriu: lățimea strânsă, cel mult (registrul, 29 nov, 17:48) */
+    left: calc(max(var(--s-4), env(safe-area-inset-left, 0px)) + var(--bjs) * max(0px, 50% - var(--bara-lat) / 2 - var(--s-4)));
+    right: calc(max(var(--s-4), env(safe-area-inset-right, 0px)) + var(--bjs) * max(0px, 50% - var(--bara-lat) / 2 - var(--s-4)));
+    bottom: var(--bara-jos);
+    height: var(--bara-h);
+  }
+  .k-bara-jos::before { display: none; } /* sticla lasă să se vadă ce trece pe sub bară (R13) */
+  .k-bara-jos .k-bara-file {
+    height: var(--bara-h);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    background: var(--bara-sticla);
+    -webkit-backdrop-filter: var(--bara-sticla-blur);
+    backdrop-filter: var(--bara-sticla-blur);
+    box-shadow: var(--bara-umbra);
+  }
+  .k-bara-jos .k-fila {
+    height: calc(var(--bara-h) - 2 * var(--s-1));
+    gap: calc(var(--fila-gap) * (1 - var(--bjs)));
+    border-radius: var(--r-pill);
+    font: 600 var(--t-11) / var(--lh-11) var(--f-body);
+    letter-spacing: .01em;
+    transition: color var(--dur-1) ease, background-color var(--dur-1) ease, transform var(--dur-apasa) ease;
+  }
+  .k-bara-jos .k-fila::after { content: ""; position: absolute; inset: calc(-1 * var(--s-1)) 0; } /* ținta: toată înălțimea barei */
+  .k-bara-jos .k-fila > svg { width: var(--ic-bara); height: var(--ic-bara); }
+  .k-bara-jos .k-fila > span { opacity: max(0, calc(1 - 2 * var(--bjs))); max-height: calc(var(--lh-11) * (1 - var(--bjs))); }
+  .k-bara-jos .k-fila[aria-current="page"] { color: var(--ink); background: var(--bara-fila-aleasa); }
+  .k-bara-jos .k-noteaza {
+    width: var(--bara-h);
+    height: var(--bara-h);
+    margin-block: calc(-1 * var(--s-1));                   /* cât bara: atinge marginea ei sus și jos */
+    z-index: 1;
+    box-shadow: var(--bara-plus-umbra);
+    transition: transform var(--dur-apasa) ease;
+  }
+  .k-bara-jos .k-noteaza > svg { --ic: calc(var(--ic-plus) - (var(--ic-plus) - var(--ic-plus-strans)) * var(--bjs)); width: var(--ic); height: var(--ic); }
+  .k-bara-jos .k-noteaza:active { transform: scale(var(--apasa-mic)); }
+  .k-bara-jos .k-noteaza-pct { top: 0; right: 0; }
+  /* bara îngustă (320 sau text mărit): numele rămân pentru cititor, iconițele singure */
+  @container (max-width: 17em) {
+    .k-bara-jos .k-fila > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+  @media (prefers-reduced-motion: reduce) { .k-bara-jos .k-fila, .k-bara-jos .k-noteaza { transition: none; } }
+}
+
 /* Ecranul declarat (lotul 5, §3): ritmul vertical îl dă containerul (16 după antet, 24 între secțiuni); butonul
    plin al ecranului stă jos, deasupra barei, pe toată lățimea. */
 @layer componente {
@@ -1758,7 +1850,6 @@ html, body { background: var(--bg); color: var(--ink); }
     --kz-fz-cerc: 36px;   /* cercul cifrei */
     --kz-fz-fond: 40px;   /* fondul pastilei din fâșie (perechea de zile, luna): cercul de 36 cu 2 aer pe lângă */
     --kz-fz-margine: 10px; /* marginea fâșiei: cele 7 zile se întind între ele, centrele cad sub cele ale lunii */
-    --kz-antet-sus: 10px; /* aerul de sus al antetului, peste marginea comună: măsura etalonului */
     --kz-insigna-dr: 3px; /* insigna stă lipită de colțul butonului, nu pe marginea lui */
     --kz-pct: 7px;        /* punctul de lângă „Fără oră”: 7 în etalon (rețeta îl vede ca punct de calendar, 10: de hotărât) */
     --kz-pct-aer: 2px;    /* mutare optică: punctul se desparte de ghilimele */
@@ -1779,11 +1870,22 @@ html, body { background: var(--bg); color: var(--ink); }
   }
   .k-zi { background: var(--surface); }
   .k-zi .k-ecran-corp { display: block; padding-top: 0; }
-  .k-zi-cap { position: sticky; top: 0; z-index: 6; background: var(--surface); }
+  /* Banda de sus, piesa comună a antetelor Agendei (ziua, paginile cu ‹; registrul, 29 nov; predarea §3): lipită sus, una cu
+     pagina cât e în capul ei; după derulare (`data-sticla` pe :root, `antet.js`) devine sticlă, cu marginea de jos moale, fără
+     linie. Zona de sus a telefonului e în bandă, ca sticla să acopere și ce trece pe sub ceas. */
+  .k-zi-cap { position: sticky; top: 0; z-index: 6; isolation: isolate; padding-top: env(safe-area-inset-top, 0px); }
+  .k-zi-cap::before { content: ""; position: absolute; z-index: -1; inset: 0 0 calc(-1 * var(--banda-moale)) 0; pointer-events: none;
+    background: var(--banda-sticla); -webkit-backdrop-filter: var(--sticla-groasa-blur); backdrop-filter: var(--sticla-groasa-blur);
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--banda-moale-masca)), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--banda-moale-masca)), transparent);
+    opacity: 0; transition: opacity var(--dur-1) ease; }
+  :root[data-sticla] .k-zi-cap::before { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .k-zi-cap::before { transition: none; } }
   .k-zi-cap.k-zi-desfacut { position: static; }
+  .k-zi-cap.k-zi-desfacut::before { display: none; } /* nelipit, capul n-are ce sticlă să poarte (altfel `::before` s-ar întinde peste pagină) */
 
   /* ——— antetul: scara la stânga, pastila la dreapta ——— */
-  .k-ag-antet { container-type: inline-size; font-size: var(--t-17); display: flex; align-items: center; justify-content: space-between; padding: var(--kz-antet-sus) var(--antet-margine) var(--s-1); }
+  .k-ag-antet { container-type: inline-size; font-size: var(--t-17); display: flex; align-items: center; justify-content: space-between; min-height: var(--row-sub); box-sizing: border-box; padding: calc((var(--row-sub) - var(--antet-buton)) / 2) var(--antet-margine); } /* banda de 56: ținta 44 și câte 6 deasupra și dedesubt */
   .k-ag-cap { height: var(--antet-buton); border-radius: var(--r-pill); background: var(--bg); display: flex; align-items: center; }
   .k-ag-scara { gap: var(--s-1); padding: 0 var(--s-3) 0 var(--s-4); border: 0; font: 400 var(--t-17) var(--f-body); color: var(--ink); }
   .k-ag-scara:active { transform: none; opacity: .7; }
@@ -1974,7 +2076,7 @@ html, body { background: var(--bg); color: var(--ink); }
 
 /* pagina Agendei: pe fond alb, pe toată lățimea, fără aerul de sus al celorlalte ecrane (în stratul scheletului: îl bate) */
 @layer ecrane {
-  .sc-ecran:has(.k-zi) { background: var(--surface); padding-inline: 0; padding-top: env(safe-area-inset-top, 0px); }
+  .sc-ecran:has(.k-zi) { background: var(--surface); padding-inline: 0; padding-top: 0; } /* zona de sus a telefonului e în bandă */
   .sc-ecran:has(.k-zi) .sc-sync-r + * { margin-top: 0; }
 }
 
@@ -2272,21 +2374,23 @@ html, body { background: var(--bg); color: var(--ink); }
   .k-al-d { font-size: var(--t-13); line-height: var(--lh-16); color: var(--muted); white-space: nowrap; }
 }
 
-/* Pagina Caută (4b-1, P6.8): peste aplicație, fără bara de jos. Măsurile sunt ale etalonului `at_cauta`, `at_cauta-pedi`
-   (desenul `antet.mjs`); clasele k-ca-*. Sub foile (50) și meniuri (60), ca rezultatul atins să deschidă foaia peste ea. */
+/* Căutarea în locul benzii de sus (registrul, 29 nov, 14:30; predarea §3): câmpul (fond `--seg-bg`, fără umbră) și ✕, la
+   înălțimea benzii (56), peste banda aplicației; cât câmpul e gol, pagina se vede sub el; cu text, rezultatele îi iau locul.
+   Sub foile (50) și meniuri (60), ca rezultatul atins să deschidă foaia peste ea. Clasele k-ca-*. */
 @layer componente {
-  /* Numerele paginii Caută (ST-B, 17 nov): variabile locale; câmpul e capsula --camp-liber, restul sunt măsuri de rând. */
+  /* Numerele căutării (ST-B, 17 nov): variabile locale. */
   :root {
-    --ca-sus-gap: 10px;        /* între capsula câmpului și „Anulează”; aerul de sus al antetului */
-    --ca-pastila: 34px;        /* sugestiile (chipurile): pastila de 34 */
+    --ca-sus-gap: 10px;        /* între câmp și ✕ */
     --ca-bara-h: 20px;         /* bara programării în rezultat, ca în Anul și în Recent șterse */
     --ca-lnk-sus: 10px;        /* aerul de deasupra rândului „Vezi toate” */
   }
-  body[data-cauta] #aplicatie, body[data-cauta] .sc-bara-k { visibility: hidden; }
-  .k-ca { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; background: var(--surface); color: var(--ink); }
-  .k-ca-sus { flex: none; display: flex; align-items: center; gap: var(--ca-sus-gap); padding: var(--ca-sus-gap) var(--antet-margine) var(--s-2); }
-  .k-ca-camp { flex: 1; min-width: 0; height: var(--camp-liber); display: flex; align-items: center; gap: var(--s-2); padding: 0 var(--s-4);
-    border-radius: var(--r-pill); background: var(--bg); color: var(--muted); }
+  body[data-cauta] .sc-bara-k, body[data-cauta] .k-zi-cap > :first-child, body[data-cauta-text] #aplicatie { visibility: hidden; }
+  .k-ca { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; color: var(--ink); pointer-events: none; }
+  .k-ca > * { pointer-events: auto; }
+  .k-ca-sus { flex: none; display: flex; align-items: center; gap: var(--ca-sus-gap); box-sizing: border-box; min-height: calc(var(--row-sub) + env(safe-area-inset-top, 0px));
+    padding: calc(env(safe-area-inset-top, 0px) + (var(--row-sub) - var(--tap)) / 2) var(--antet-margine) calc((var(--row-sub) - var(--tap)) / 2); background: var(--surface); }
+  .k-ca-camp { flex: 1; min-width: 0; height: var(--tap); display: flex; align-items: center; gap: var(--s-2); padding: 0 var(--s-4);
+    border-radius: var(--r-pill); background: var(--seg-bg); color: var(--muted); }
   .k-ca-camp > .ui-i { flex: none; }
   .k-ca-in { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; outline: none; box-shadow: none;
     color: var(--ink); font: 400 var(--t-16) / var(--lh-16) var(--f-body); appearance: none; -webkit-appearance: none; }
@@ -2296,13 +2400,12 @@ html, body { background: var(--bg); color: var(--ink); }
   .k-ca-x::before { content: ""; position: absolute; width: var(--camp-gol-cerc); height: var(--camp-gol-cerc); border-radius: 50%; background: var(--faint);
     opacity: var(--camp-gol-stins); }
   .k-ca-x .ui-i { position: relative; width: var(--camp-gol-x); height: var(--camp-gol-x); }
-  /* „Anulează” e text, nu cerc: rămâne la `--s-4` de margine, nu la `--antet-margine` al țintelor rotunde */
-  .k-ca-an { flex: none; margin: 0 calc(var(--s-4) - var(--antet-margine)) 0 0; padding: 0; border: 0; background: none; color: var(--accent); font: 400 var(--t-17) / var(--lh-17) var(--f-body); }
-  .k-ca-corp { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(var(--s-4) + var(--ui-kb, 0px)); }
+  /* ✕ închide căutarea: cercul benzii (44, `--seg-bg`), ca ‹ și ⋯ */
+  .k-ca-an { flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); margin: 0; padding: 0; border: 0; border-radius: 50%;
+    background: var(--seg-bg); color: var(--ink); }
+  .k-ca-an:active { transform: scale(var(--apasa-mic)); }
+  .k-ca-corp { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); padding-bottom: calc(var(--s-4) + var(--ui-kb, 0px)); }
   .k-ca-et { margin: var(--grup-eticheta-sus) var(--card-aer) var(--grup-eticheta-jos); font: 600 var(--t-13) / var(--lh-13) var(--f-body); color: var(--muted); }
-  .k-ca-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); padding: 0 var(--s-4); }
-  .k-ca-chip { height: var(--ca-pastila); margin: 0; padding: 0 var(--card-aer); border: 0; border-radius: var(--r-pill); background: var(--bg); color: var(--ink2);
-    font: 400 var(--t-15) / var(--lh-15) var(--f-body); }
   .k-ca-r { position: relative; display: grid; grid-template-columns: var(--ic-rand) minmax(0, 1fr); column-gap: var(--s-3); align-items: center; width: 100%;
     min-height: var(--row-g); margin: 0; padding: var(--s-2) var(--card-aer); border: 0; border-radius: 0; background: none; text-align: left; color: var(--ink); }
   .k-ca-r + .k-ca-r::before { content: ""; position: absolute; top: 0; left: var(--text-dupa-ic); right: var(--rand-linie-dr); height: var(--linie); background: var(--hair); }
@@ -2312,20 +2415,15 @@ html, body { background: var(--bg); color: var(--ink); }
   .k-ca-s .k-z-svg { margin-right: calc(var(--ic-rand) - var(--bifa-rand)); }
   .k-ca-s .k-z-ce { flex: none; margin-inline: 0; }
   .k-ca-s .k-z-bara { width: var(--bara-om-l); height: var(--ca-bara-h); border-radius: var(--bara-om-colt); background: var(--accent); }
-  .k-ca-ic[data-ton="chihlimbar"] { color: var(--chihlimbar); }
   .k-ca-t { min-width: 0; display: block; }
   .k-ca-t b { display: block; font: 500 var(--t-16) / var(--lh-16) var(--f-body); }
   .k-ca-t b em { font-style: normal; font-weight: 600; }
-  .k-ca-sc .k-ca-t b { font-weight: 400; }
-  .k-ca-sc[aria-disabled="true"] { opacity: .5; }
   .k-ca-t small { font: 400 var(--t-13) / var(--lh-13) var(--f-body); color: var(--muted); }
   .k-ca-r[data-trecut] .k-ca-t b, .k-ca-r[data-trecut] .k-ca-t b em { color: var(--muted); }
   .k-ca-r[data-trecut] .k-ca-t b { font-weight: 400; }
   .k-ca-r[data-trecut] .k-ca-t b em { font-weight: 600; }
   .k-ca-r[data-trecut] .k-ca-s { opacity: .4; }
   .k-ca-r[data-facut] .k-ca-t b { text-decoration: line-through; text-decoration-color: var(--faint); }
-  .k-ca-sc { grid-template-columns: var(--ic-rand) minmax(0, 1fr) auto; }
-  .k-ca-n { font: 400 var(--t-16) / var(--lh-16) var(--f-body); color: var(--muted); font-variant-numeric: tabular-nums; }
   .k-ca-lnk { display: flex; align-items: center; justify-content: space-between; width: calc(100% - 2 * var(--s-4)); min-height: var(--row-1);
     margin: var(--ca-lnk-sus) var(--s-4) 0; padding: var(--s-3) var(--card-aer); border: 0; border-radius: var(--r-grup); background: var(--bg); color: var(--accent);
     font: 600 var(--t-15) / var(--lh-15) var(--f-body); text-align: left; }
@@ -2554,7 +2652,7 @@ html, body { background: var(--bg); color: var(--ink); }
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: var(--s-1);
+    gap: var(--aer-chev); /* valoarea lângă › de 14: 6 văzut (5 dec, ~14:30; tokenuri.css) */
     min-width: 0;
     color: var(--muted);
   }
@@ -2571,6 +2669,8 @@ html, body { background: var(--bg); color: var(--ink); }
   .k-fl-v.chihlimbar { color: var(--chihlimbar); }
   .k-fl-v .k-chev { display: grid; color: var(--faint); }
   .k-fl-v > svg { flex: none; color: var(--faint); }
+  /* ⌃⌄ de 16 (aceeași cale ca `chevrons-up-down`): 6 văzut */
+  .k-fl-v:has(> [data-ic="sus-jos"]) { gap: var(--aer-alege); }
   .k-fl-r .k-sw { justify-self: end; }   /* comutatorul de 44 la capătul rândului, la 16 de marginea cardului (axele 17 nov; înainte −4, pentru cel de 51) */
   .k-fl.pagina .k-fl-r:has(> .k-sw):not(:has(> .k-fl-ic)) { grid-template-columns: minmax(0, 1fr) auto; }   /* comutator fără iconiță (Comun, în Persoane) */
   .k-fl-r.stins .k-sw { opacity: .55; }   /* comutatorul pornit și stins (Comun pe un lucru comun) */
@@ -2697,7 +2797,8 @@ html, body { background: var(--bg); color: var(--ink); }
   /* mesajul (bifa, Anulează) stă pe foaie, iar foaia face loc sub ultimul rând cât el e pe ecran */
   html.ui-fix .ui-toast { bottom: calc(var(--s-6) + var(--s-4) + env(safe-area-inset-bottom, 0px)); }
   html.ui-fix:has(.ui-toast:not(.iese)) .k-ex { padding-bottom: calc(var(--fl-mesaj-h) + var(--s-5)); }
-  .k-rz-loc { display: flex; align-items: center; justify-content: center; gap: var(--aer-optic); min-height: var(--tap);
+  /* locul lângă › de 16: 6 văzut (5 dec, ~14:30; `--aer-chev-mic`, tokenuri.css) */
+  .k-rz-loc { display: flex; align-items: center; justify-content: center; gap: var(--aer-chev-mic); min-height: var(--tap);
     color: var(--accent); font: 500 var(--t-16) / normal var(--f-body); }
   /* „Mută pasul” (pentru tastatură și cititorul de ecran): fără înfățișare și fără atingere cât nu are focusul; cu degetul, pasul
      se mută ținut apăsat și tras (7 nov, 06:04) */
@@ -2969,8 +3070,8 @@ html, body { background: var(--bg); color: var(--ink); }
 
   /* corpul: grupurile, cu linia subțire a meniului între ele (și sub cap) */
   .k-fi-corp { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: var(--s-2); }
-  /* fiecare grup are același aer sus și jos, ca un rând singur să stea centrat între cele două linii (Gabriel, 16 nov, 13:43) */
-  .k-fi-g { position: relative; padding-block: var(--s-1); }
+  /* linia de grup fără aer în jurul ei (Gabriel, 4 dec, 18:07; înainte 4 + 4 pt, 16 nov, 13:43): rândurile de 44 se ating de linie */
+  .k-fi-g { position: relative; padding-block: 0; }
   .k-fi-g::before { content: ''; position: absolute; inset: 0 var(--card-aer) auto; height: var(--linie); background: var(--line);
     pointer-events: none; }
 
@@ -3019,6 +3120,99 @@ html, body { background: var(--bg); color: var(--ink); }
   .k-fi-sem { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
     padding: var(--s-3) var(--card-aer) var(--s-6); color: var(--faint); font: 400 var(--t-13) / var(--lh-13) var(--f-body); }
   .k-fi-ochi { flex: none; display: grid; place-items: center; color: var(--faint); }
+}
+
+/* Fișa alimentului (lot-mancare-f1.md, §4b D3): peste fișa lucrului (`fisa.css`), doar ce are în plus. Eticheta grupului
+   „Disponibile” (13/600, ca etichetele zilelor), rândul unui lot (cantitate · termen în stânga, stepper-ul − | + sau starea
+   ⌃⌄ în dreapta), rândurile stinse („Indisponibil”) și cele cu listă (butonul transparent al foii, `foaie-lucru.css`, stă
+   peste rând), titlul câmp pe loc și bara de jos (inițiala ca iconiță: `mancare.css`). Fără numere în proprietăți: tokenurile sau
+   variabilele din `tokenuri.css`; stepper-ul are două ținte de `--tap` în lățime, despărțite de linia subțire; capsula
+   văzută (− | + și starea) e `--control-mic` (34), centrată în rând, ca două capsule din rânduri vecine să nu se atingă
+   (5 dec, 12:35); ținta de 44 pe înălțime o dă un strat nevăzut (`::after`), nu capsula. */
+@layer componente {
+  .k-fa-et { margin: 0; padding: var(--s-2) var(--card-aer) 0; color: var(--muted); font: 600 var(--t-13) / var(--lh-13) var(--f-body); }
+  .k-fa-r, .k-fa-lot { position: relative; }
+  .k-fa-stins { opacity: var(--stins); }
+  /* valoarea lângă săgeată: 6 văzut (5 dec, ~14:30); `--aer-alege` pentru ⌃⌄, `--aer-chev-mic` pentru ›
+     (tokenuri.css) */
+  .k-fa-r .k-fi-dr { display: flex; align-items: center; gap: var(--aer-alege); }
+  .k-fa-r .k-fi-dr:has(> [data-ic="chev"]) { gap: var(--aer-chev-mic); }
+  /* lotul: patru coloane, iconița locului pe axa iconițelor fișei (5 dec, ~22:00) · cantitatea (fără îngroșare) pe
+     axa textului · termenul · − | + (E12; `fise-axe.png`); rândul doi („scoasă azi”) lipit de rândul lui, ca rândul
+     doi din liste, iar − | + stă pe mijlocul ambelor linii:
+     rândurile 1 și 4 sunt cele două goluri flexibile care iau înălțimea stepper-ului, textul stă în 2 și 3 */
+  .k-fa { --fa-pas: calc(var(--control-mic) + var(--s-1)); --fa-control: calc(var(--fa-pas) * 2 + var(--linie)); /* − | + cât stepper-ul (două ținte și linia); starea o ia ca lățime, ca ambele să se oprească la 16 de dreapta */ }
+  /* coloanele sunt ale grupului (subgrid), nu ale rândului: cantitatea, termenul și controlul pornesc la același x pe toate loturile
+     (5 dec: „fără termen” sub „expiră mâine”); termenul stă lângă cantitate, controlul de lățime fixă se oprește la 16 de dreapta */
+  .k-fa .k-fa-lot { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; padding-block: 0; padding-inline: 0; row-gap: 0; }
+  .k-fa-cat { display: grid; grid-template-columns: var(--ic-rand) max-content minmax(0, 1fr) var(--fa-control);
+    column-gap: var(--s-3); align-content: start;
+    padding-inline: var(--card-aer); }
+  .k-fa-cat > .k-fa-et { grid-column: 1 / -1; padding-inline: 0; }
+  .k-fa-lot .k-fa-stepper, .k-fa-lot .k-fa-stare { grid-column: 4; grid-row: 1; }
+  /* iconița locului: ca iconițele rândurilor de sub ea (`.k-fi-sg`), cu ținta de 44 (`--tap`) a listei locurilor,
+     nevăzută, centrată pe ea */
+  .k-fa-loc { position: relative; grid-column: 1; }
+  .k-fa-loc > .k-meniu-nat { inset: calc((var(--ic-rand) - var(--tap)) / 2); width: auto; height: auto; }
+  /* termenul și rândul doi stau într-o cutie fără cutie (`k-fa-l2`, `display: contents`): în rând sunt ale grilei */
+  .k-fa-l2 { display: contents; }
+  .k-fa-lot.cu-sub, .k-fa-cat[data-jos] .k-fa-lot { grid-template-rows: 1fr auto auto 1fr; }
+  .k-fa-lot.cu-sub > :not(.k-fa-l2, .k-fa-stepper, .k-fa-stare), .k-fa-lot.cu-sub .k-fa-t,
+  .k-fa-cat[data-jos] .k-fa-lot > :not(.k-fa-l2, .k-fa-stepper, .k-fa-stare) { grid-row: 2; }
+  :is(.k-fa-lot.cu-sub, .k-fa-cat[data-jos] .k-fa-lot) :is(.k-fa-stepper, .k-fa-stare) { grid-row: 1 / span 4; align-self: center; }
+  /* rândul cu rândul doi = `--row-sub` (56, 3 dec, 18:45): stepper-ul de 44 plus ce rămâne până la 56 */
+  .k-fa .k-fa-lot { min-height: var(--row-citit); }
+  .k-fa .k-fa-lot.cu-sub, .k-fa .k-fa-cat[data-jos] .k-fa-lot { min-height: var(--row-sub); }
+  .k-fa-sub, .k-fa-cat[data-jos] .k-fa-l2 { grid-row: 3; grid-column: 2 / span 2; color: var(--muted);
+    font: 400 var(--t-13) / var(--lh-13) var(--f-body); }
+  /* termenul care nu încape lângă cantitate (`data-jos`, pus de `incape.js` pe toată fișa, ca loturile să rămână pe
+     aceleași axe) trece pe rândul doi, sub cantitate, înaintea lui „scoasă azi”: „expiră mâine · scoasă azi”;
+     întreg, în tonul lui */
+  .k-fa-cat[data-jos] .k-fa-l2 { display: block; min-width: 0; }
+  .k-fa-cat[data-jos] .k-fa-t { display: inline-block; max-width: none; }
+  /* „scoasă azi” e o bucată întreagă: dacă nu mai încape după termen (text mare), trece întreg pe
+     rândul următor, iar lotul crește cu el (aerul de sus și de jos rămâne cât între loturi, `--s-2`); punctul stă după
+     termen, cu spații care nu se rup, și dispare când bucata a trecut pe rândul următor (`data-rupt`, `incape.js`) */
+  .k-fa-cat[data-jos] .k-fa-sub { display: inline-block; font: inherit; }
+  .k-fa-cat[data-jos] .k-fa-sub[data-rupt] { display: block; }   /* fără punct, rămâne pe rândul lui */
+  .k-fa-cat[data-jos] .k-fa-t:has(+ .k-fa-sub:not([data-rupt]))::after { content: '\00a0·\00a0'; color: var(--muted); font-weight: 400; }
+  .k-fa .k-fa-cat[data-jos] .k-fa-lot { padding-block: var(--s-2); }
+  .k-fa-q { color: var(--ink); font-weight: 400; white-space: nowrap; }
+  .k-fa-q.fara { align-self: stretch; justify-self: stretch; padding: 0; border: 0; background: none; color: var(--muted);
+    font: inherit; text-align: left; }
+  .k-fa-t { position: relative; justify-self: start; min-width: 0; max-width: 100%; color: var(--muted); }
+  /* termenul stă pe un rând, întreg (fără estompare: e ce caută omul); `overflow` doar ca `incape.js` să vadă când nu
+     încape lângă cantitate și − | + (la 320, „o porție” cu „expiră mâine”) și să-l treacă pe rândul doi; ținta nativă a
+     datei rămâne pe `.k-fa-t` */
+  .k-fa-tt { display: block; overflow: hidden; white-space: nowrap; }
+  .k-fa-cat[data-jos] .k-fa-tt { display: inline; overflow: visible; }
+  /* termenul care cere atenție: doar textul în chihlimbar, ca în `fise-axe.png` (fără pastilă: respinse pe 25 oct) */
+  .k-fa-t[data-ton="chihlimbar"] { color: var(--chihlimbar); font-weight: 600; }
+  .k-fa-t > .k-meniu-nat { inset: calc(var(--s-3) * -1) calc(var(--s-2) * -1); width: auto; height: auto; }
+  .k-fa-stepper { flex: none; display: flex; align-items: center; border-radius: var(--r-pill); background: var(--seg-bg); }
+  .k-fa-pas { position: relative; display: grid; place-items: center; width: var(--fa-pas); height: var(--control-mic); padding: 0; border: 0;
+    background: none; color: var(--ink); }
+  .k-fa-pas::after { content: ''; position: absolute; inset: calc((var(--control-mic) - var(--tap)) / 2) calc((var(--fa-pas) - var(--tap)) / 2); }
+  /* ținta de 44 × 44, nevăzută; capsula vizibilă e mai îngustă (38 pe buton; Gabriel, 5 dec: „de ce să nu îngustăm butoanele?”) */
+  .k-fa-pas[aria-disabled="true"] { opacity: var(--stins); }
+  .k-fa-div { align-self: stretch; width: var(--linie); margin-block: var(--s-2); background: var(--line); }
+  /* starea ia locul lui − | +: aceeași capsulă, aceeași lățime */
+  .k-fa-stare { position: relative; flex: none; display: flex; align-items: center; justify-content: center; gap: var(--aer-alege);
+    width: var(--fa-control); height: var(--control-mic); border-radius: var(--r-pill); background: var(--seg-bg); color: var(--ink2); }
+  .k-fa-stare > .k-meniu-nat { inset: calc((var(--control-mic) - var(--tap)) / 2 * -1) 0; width: 100%; height: auto; }
+  .k-fa-lot .k-fa-stepper { width: var(--fa-control); justify-content: space-between; }
+  .k-fa-cifra { width: calc(var(--tap) * 2); padding: 0; border: 0; background: none; color: var(--ink); font: 600 var(--t-16) / var(--lh-16) var(--f-body); }
+  /* titlul lung se estompează la capăt, nu se taie cu „…” (limbaj §4); aceeași mască ca titlul secțiunii (`.k-lp-sn`) */
+  .k-fi-tcamp { width: 100%; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit;
+    -webkit-mask: linear-gradient(90deg, #000 var(--lp-fade), transparent); mask: linear-gradient(90deg, #000 var(--lp-fade), transparent); }
+  /* semnătura „Adăugat azi”: singură, la dreapta, pe aceeași margine ca valorile rândurilor (fără bara Notei, 5 dec) */
+  .k-fa-jos { justify-content: flex-end; }
+  .k-fa .k-fi-st { color: var(--muted); }
+  /* rândul de sus: × în stânga, ⋯ în dreapta, la `--antet-margine`; capul (semnul și titlul) sub ele (`fise-axe.png`) */
+  .k-fa .k-fi-sus { display: flex; align-items: center; justify-content: space-between;
+    padding: var(--s-3) calc(var(--antet-margine) - (var(--antet-buton) - var(--buton-cerc)) / 2) 0; }
+  .k-fa .k-fi-sus .k-fi-pct { margin: 0; }
+  .k-fa .k-fi-cap { padding-top: var(--s-2); padding-bottom: calc(var(--cap-jos) - var(--lh-22) / 4); /* de la literele titlului la baza liniei lui e ~un sfert din linie (măsurat 5 dec: 7,5 din 28) */ }
 }
 
 /* Fereastra de notare (4b-1, P6.3 → P6.5f; FF-P5; etalon `fl_n-*`, `fl_k-*`): lipită de tastatură, pe toată lățimea, raza
@@ -3369,7 +3563,8 @@ html, body { background: var(--bg); color: var(--ink); }
   /* ——— antetul paginii: săgeata rotundă 44 (fără text), titlul 20/600, pastila la dreapta ——— */
   /* aerul de sub titlu (piesa 6): B = `--bara-dupa` de la linia literelor (la ~`--s-4` deasupra fundului rândului butoanelor) până la
      primul lucru; primul lucru din corp nu are margine de sus proprie (mai jos) */
-  .k-ag-antet.k-ap { gap: 0; padding-bottom: calc(var(--bara-dupa) - var(--s-4) + var(--lp-optic-fin)); }
+  .k-ag-antet.k-ap { gap: 0; }
+  .k-zi-cap:has(> .k-ap) + .k-ecran-corp { padding-top: var(--s-2); } /* aerul de sub bandă (predarea §3: 8) */
   /* butoanele paginii (piesele 2 și 3): ‹ cerc `--buton-cerc` în ținta `--antet-buton`, pe `--buton-fond-pagina`, ca pastila */
   .k-ap .k-ag-cap { background-color: var(--buton-fond-pagina); }
   .k-ap-in { flex: none; width: var(--antet-buton); justify-content: center; margin: 0; padding: calc((var(--antet-buton) - var(--buton-cerc)) / 2);
@@ -3377,9 +3572,10 @@ html, body { background: var(--bg); color: var(--ink); }
   .k-ap-in:active { transform: none; opacity: .7; }
   .k-ap-t { flex: 1; min-width: 0; margin: 0; padding: 0 var(--s-2) 0 var(--s-3); overflow: hidden; white-space: nowrap;
     font: 600 var(--t-20) / var(--lh-20) var(--f-body); text-align: left; color: var(--ink); }
+  .k-ap[data-radacina] .k-ap-t { padding-left: 0; }   /* pagina rădăcină n-are ‹: titlul stă pe marginea antetului */
   .k-ap-t[data-ton="verde"] { color: var(--verde-text); }
-  /* titlul n-are loc lângă pastila întreagă (320, text Foarte mare, un titlu lung): Caută și Intrări trec în ⋯ (`antet.js`) */
-  .k-ap[data-strans] .k-ag-b[data-cauta], .k-ap[data-strans] .k-ag-b[data-intrari] { display: none; }
+  /* titlul n-are loc lângă pastila întreagă (320, text Foarte mare): Intrări trece în ⋯ (`antet.js`) */
+  .k-ap[data-strans] .k-ag-b[data-intrari] { display: none; }
 
   /* ——— corpul ——— */
   .k-lp { padding-bottom: var(--s-4); }
@@ -3397,6 +3593,7 @@ html, body { background: var(--bg); color: var(--ink); }
   .k-lp-tl:active { transform: none; background: var(--seg-bg); }
   /* ce nu e gata (a.curand): stins, spune „Indisponibil” la atingere (Gabriel, 16 nov) */
   .k-lp-tl[aria-disabled="true"], .k-lp-rb[aria-disabled="true"] { opacity: .5; }
+  .k-lp-lr[aria-disabled="true"], .k-lp-sa[aria-disabled="true"] { opacity: var(--stins); }   /* rândul unui spațiu și „Editează” care nu sunt gata */
   .k-lp-tp { display: flex; justify-content: space-between; align-items: center; width: 100%; }
   .k-lp-tp b { font: 700 var(--t-28) / var(--lh-28) var(--f-body); color: var(--ink); font-variant-numeric: tabular-nums; }
   .k-lp-bu { display: grid; place-items: center; flex: none; width: var(--bula-card); height: var(--bula-card); border-radius: 50%; color: #fff; }
@@ -3407,6 +3604,18 @@ html, body { background: var(--bg); color: var(--ink); }
     align-items: center; width: 100%; min-height: var(--row-g); margin: 0; padding: 0 var(--card-aer); border: 0; border-radius: 0; background: none;
     color: var(--ink); font: inherit; text-align: left; }
   .k-lp-lr:active { transform: none; background: var(--seg-bg); }
+  /* „Spațiu nou” (R 4 dec, 16:32 (2)): ultimul rând al cardului, „+” pe axa iconițelor, text în accent */
+  /* rândurile de adăugare (Adaugă porție, Adaugă în frigider, Loc nou): 400, ca „Adaugă” din Liste (Gabriel, 5 dec, ~21:10) */
+  .k-lp-lr-nou, .k-lp-lr-nou > .k-lp-lt { color: var(--accent); font-weight: 400; }
+  .k-lp-lr-nou > svg { justify-self: center; }
+  .k-lp-lr-nou > .k-lp-lt { grid-column: 2 / -1; }
+  /* după un rând cu subtitlu (56) rândul de adăugare are 44 (`--row-citit`), în ritmul listei; după rânduri
+     de 52 rămâne 52 (5 dec, ~14:30, excepție de la „rândurile din pagini 52”); ținta rămâne 44 */
+  /* sub rânduri cu subtitlu (Gabriel, 5 dec): 44, iar textul stă unde stă titlul în rândurile de deasupra (sus la
+     (56 − titlu − subtitlu) / 2), ca golul de la ultima linie scrisă să fie cel dintre rânduri */
+  .k-r:has(.k-z-sub) + .k-lp-lr-nou { min-height: var(--row-citit); align-items: start;
+    padding-block-start: calc((var(--row-sub) - var(--lh-17) - var(--lh-13)) / 2); }
+  .k-r:has(.k-z-sub) + .k-lp-lr-nou > svg { margin-block-start: calc((var(--lh-17) - var(--ic-rand)) / 2); }
   /* jetonul listei în rând (G-A2, 17 nov): 24, centrat pe coloana iconițelor (20 la 16, centrul la 26), textul la 48; 32 rămâne doar în cartonaș */
   .k-lp-lr .k-lp-bu { width: var(--bula-rand); height: var(--bula-rand); margin-inline: calc((var(--ic-rand) - var(--bula-rand)) / 2); }
   .k-lp-lr .k-lp-bu > svg { width: var(--ic-mica); height: var(--ic-mica); }
@@ -3422,6 +3631,11 @@ html, body { background: var(--bg); color: var(--ink); }
   .k-lp-lt { font: 500 var(--t-16) / var(--lh-16) var(--f-body); }
   .k-lp-ln { font: 400 var(--t-16) / var(--lh-16) var(--f-body); color: var(--muted); font-variant-numeric: tabular-nums; }
   .k-lp-cv { display: flex; color: var(--faint); }
+  /* numărul lângă › (5 dec, ~14:30): 6 văzut (`--aer-chev`, tokenuri.css); coloana săgeții rămâne pe axa ei,
+     numărul se apropie: mutat, nu strâns (marginea negativă mai mare decât numărul îi strângea coloana la 0) */
+  .k-lp-ln:has(+ .k-lp-cv > [data-ic="chev"]) { position: relative; inset-inline-start: calc(var(--s-3) - var(--aer-chev)); }
+  /* iconița vie a rândului de navigare, fără plăcuță (registrul, 25 oct, 16:53): culoarea domeniului vine din rând */
+  .k-lp-ic { display: flex; justify-content: center; color: var(--ink2); }
   .k-lp-cmp { display: flex; align-items: center; gap: var(--s-3); width: calc(100% - 2 * var(--s-4)); height: var(--row-1); margin: var(--lp-chip-gap) var(--s-4) 0;
     padding: 0 var(--card-aer); border: 0; border-radius: var(--r-grup); background: var(--bg); color: var(--muted); font: 400 var(--t-16) var(--f-body); }
   .k-lp-cmp:active { transform: none; background: var(--seg-bg); }
@@ -3459,7 +3673,12 @@ html, body { background: var(--bg); color: var(--ink); }
     mask: linear-gradient(90deg, #000 var(--lp-fade), transparent); }
   .k-lp-sc { flex: none; color: var(--muted); font: 400 var(--t-13) / var(--lh-13) var(--f-body); font-variant-numeric: tabular-nums; }
   .k-lp-st > svg { flex: none; color: var(--muted); }
-  .k-lp-ss[data-gol] .k-lp-sn { color: var(--muted); font-weight: 400; }
+  /* contorul lângă ⌃ ⌄ (5 dec, ~14:30): 6 văzut (`--aer-pliere`); săgeata rămâne la marginea din dreapta,
+     contorul se apropie */
+  .k-lp-st > .k-lp-sc + svg { margin-inline-start: calc(var(--aer-pliere) - var(--s-2)); }
+  /* secțiunea goală (23 nov, 16:35 (1)): titlul stins, fără număr și fără săgeată; semnul îl pune piesa titlului
+     (`titluSectiune`, deci orice listă care o folosește) sau secțiunea (Cumpărăturile, golită de coș) */
+  :is(.k-lp-ss[data-gol], .k-lp-st[data-gol]) .k-lp-sn { color: var(--muted); font-weight: 400; }
   .k-lp-sin { display: block; width: 100%; min-height: var(--tap); margin: 0; padding: 0 var(--s-4); border: 0; outline: 0; background: none; color: var(--ink);
     font: 600 var(--t-17) / var(--lh-17) var(--f-body); }
   .k-lp-sin::placeholder { color: var(--faint); font-weight: 400; }
@@ -3467,6 +3686,15 @@ html, body { background: var(--bg); color: var(--ink); }
   /* rândul „Adaugă”: 44, „+” pe axa cercurilor, textul pe axa titlurilor */
   .k-fl-r.k-lp-nou { min-height: var(--tap); padding: 0 var(--s-4); }
   .k-fl-r.k-lp-nou .k-fl-tf { min-height: var(--tap); }
+  .k-lp-nou { scroll-margin-top: calc(var(--row-sub) + env(safe-area-inset-top, 0px)); } /* adus în vedere sub bandă, nu sub ea */
+  /* „Cumpărate des” sub rândul de scris (29 nov): rânduri de 44, „+” pe axa iconițelor, cantitatea ultimei cumpărări în dreapta */
+  .k-lp-des { margin-bottom: var(--s-2); }
+  .k-lp-desr { display: flex; align-items: center; gap: var(--s-3); width: 100%; min-height: var(--tap); margin: 0; padding: 0 var(--s-4);
+    border: 0; background: none; text-align: left; color: var(--ink); font: 400 var(--t-16) / var(--lh-16) var(--f-body); }
+  .k-lp-desr .k-fl-ic { color: var(--accent); }
+  .k-lp-dest { flex: 1; min-width: 0; }
+  .k-lp-desc { flex: none; color: var(--muted); font: 400 var(--t-15) / var(--lh-15) var(--f-body); font-variant-numeric: tabular-nums; }
+  .k-lp-desr:active { transform: none; background: var(--apasat); }
   /* desfăcută, secțiunea își arată rândurile de unde au plecat; bifatul iese în sus (transform și clip-path, nu înălțime) */
   .k-lp-mut { animation: k-lp-desface var(--dur-2) var(--arc) both; }
   @keyframes k-lp-desface { from { clip-path: inset(0 0 100% 0); } }
@@ -3482,8 +3710,8 @@ html, body { background: var(--bg); color: var(--ink); }
     border: 0; background: none; color: var(--muted); font: 400 var(--t-13) / var(--lh-13) var(--f-body); text-align: left; }
   .k-lp-cs:active { transform: none; }
   .k-lp-cf { display: flex; align-items: center; gap: var(--s-1); color: var(--accent); font-weight: 600; }
-  .k-r[data-luminat] > .k-rand.k-lp-r { background: var(--accent-soft); transition: background var(--lp-lumina); }
-  @media (prefers-reduced-motion: reduce) { .k-r[data-luminat] > .k-rand.k-lp-r { transition: none; } }
+  .k-r[data-luminat] > .k-rand { background: var(--accent-soft); transition: background var(--lp-lumina); }
+  @media (prefers-reduced-motion: reduce) { .k-r[data-luminat] > .k-rand { transition: none; } }
   /* tragerea unui rând (L2c, `aplicatie/liste-trage.js`): rândul ridicat urmează degetul pe fondul rândului ales, cu umbra
      `--sh-2`; restul alunecă să lase locul liber sub deget (doar `transform`); titlul pliat care primește rândul se aprinde pe
      același fond; la Mișcare redusă, fără alunecare. `[data-ridicat]` e și starea „ținut” a rândurilor din Ziua (`glisare.js`) */
@@ -3509,9 +3737,10 @@ html, body { background: var(--bg); color: var(--ink); }
   .k-r:has(> .k-lp-r > .k-lp-c:active) { background: var(--surface2); }
   .k-lp-s { display: flex; justify-content: center; align-items: center; height: var(--lh-16); color: var(--cerc-contur); }
   .k-lp-t { display: block; min-width: 0; align-self: center; }
-  .k-lp-ti { font: 500 var(--t-16) / var(--lh-16) var(--f-body); color: var(--ink); }
+  .k-lp-ti { font: 400 var(--t-16) / var(--lh-16) var(--f-body); color: var(--ink); }
   .k-lp-d { position: relative; top: var(--lp-optic-fin); align-self: center; padding-left: var(--s-3); font: 400 var(--t-13) / var(--lh-13) var(--f-body); color: var(--muted);
     white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .k-lp-d[data-ton="chihlimbar"] { color: var(--chihlimbar); }
   .k-lp-r > .k-cerc { position: absolute; z-index: 2; margin: 0; top: calc(var(--kz-rp) + (var(--lh-16) - var(--tap)) / 2);
     left: calc(var(--s-4) + (var(--kz-semn) - var(--tap)) / 2); }
   .k-lp-1 > .k-cerc { top: calc((var(--row-g) - var(--tap)) / 2); }
@@ -3566,7 +3795,7 @@ html, body { background: var(--bg); color: var(--ink); }
 }
 
 @layer ecrane {
-  .sc-ecran:has(.k-lp) { background: var(--surface); padding-inline: 0; padding-top: env(safe-area-inset-top, 0px); }
+  .sc-ecran:has(.k-lp) { background: var(--surface); padding-inline: 0; padding-top: 0; } /* zona de sus a telefonului e în bandă */
   .sc-ecran:has(.k-lp) .sc-sync-r + * { margin-top: 0; }
 }
 
@@ -3644,6 +3873,8 @@ html, body { background: var(--bg); color: var(--ink); }
     --lo-nr-lat: var(--s-6);    /* coloana numărului în ordinea unui magazin (planșa `locurile` (5)): cât „5” în 16 și aerul de după el */
     --lo-min-inalt: 78dvh;      /* pagina cu lista „Tip” nu e mai joasă: lista desenată (patru rânduri) se deschide în sus și încape în foaie, nu tăiată de marginea ei */
     --lo-ridicat-z: 3;          /* rândul tras stă peste vecinii lui, sub antetul foii */
+    --ml-pad-jos: calc(var(--s-5) + env(safe-area-inset-bottom, 0px));   /* aerul de sub conținutul foii „Locuri”, fără tastatură (cel din `.formular`, `componente-4.css`) */
+    --ml-max: 85dvh;            /* foaia „Locuri” a Mâncării: cât de înaltă poate fi, cel mult, înainte să deruleze înăuntru; aceeași ca fișa alimentului (`fisa.css`) și inventarul (`--iv-inalt`), analogie */
   }
   /* doar paginile cu lista „Tip” (secțiune nouă, magazin nou, foaia magazinului): lista desenată se deschide în sus; paginile fără ea își țin înălțimea lor */
   .k-fl.k-lo:has(.k-meniu-nat) { min-height: var(--lo-min-inalt); }
@@ -3677,6 +3908,123 @@ html, body { background: var(--bg); color: var(--ink); }
   .k-lo-filtru { display: flex; align-items: center; gap: var(--s-3); min-height: var(--tap); margin: 0 var(--s-4); padding: 0 0 0 var(--card-aer); color: var(--accent); }
   .k-lo-filtru > .k-lo-fv { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 var(--t-16) / var(--lh-16) var(--f-body); }
   .k-lo-filtru > button { display: grid; place-items: center; flex: none; width: var(--tap); height: var(--tap); margin: 0; padding: 0; border: 0; background: none; color: var(--muted); }
+}
+
+/* Foaia „Locuri” a Mâncării (⋯ › Locuri; Gabriel, 5 dec, „Mergem pe varianta A”): fără mâner (nu-l are în DOM: `elastica`), o singură
+   înălțime pe foaie și pe toate paginile ei: cea mai mare dintre conținutul paginii „Locuri” (`--ml-inalt`, măsurat în
+   `aplicatie/mancare-locuri.js`) și `--sh-jumatate`; ce nu încape derulează în corp, nu în foaie (în Chromium, o foaie cu colțuri
+   rotunde care derulează lasă colțurile de sus transparente: ca la inventar). Rândul locului are semnul lui (`.k-lo-ic`) pe axele
+   cardului Locuri din Alimente, iar „Loc nou”, ultimul rând al cardului, stă în accent, cu linia de la text. */
+@layer componente {
+  .ui-sh.k-foaie.k-foaie-mloc { min-height: var(--sh-jumatate); height: var(--ml-inalt, auto); max-height: var(--ml-max); overflow: hidden; }
+  .k-foaie-mloc .ui-sh-b { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .k-foaie-mloc .k-fl.k-lo:has(.k-meniu-nat) { min-height: 0; }   /* lista „Tip” se deschide ancorat, peste foaie: pagina nu mai cere loc pentru ea */
+  .k-lo-r.cu-ic > .k-lo-ic { display: grid; place-items: center; flex: none; width: var(--ic-rand); margin-right: var(--s-3); color: var(--ink2); }
+  .k-lo-r.cu-ic + .k-lo-r.cu-ic::before { left: var(--text-dupa-ic); }
+  /* Numele și Tip (Loc nou, pagina unui loc) n-au iconiță: linia dintre ele pornește de la text (16 + 16 = 32), nu de la 64 */
+  .k-foaie-mloc .k-lo .k-fl-r:not(:has(> .k-fl-ic)) + .k-fl-r::before { left: var(--card-aer); }
+  .k-lo-mc .k-fl-r.comanda, .k-lo-mc .k-fl-r.comanda .k-fl-ic { color: var(--accent); }
+  .k-lo-mc .k-fl-r.comanda { font-weight: 400; }   /* rândul de adăugare, 400 ca în Liste (5 dec, ~21:10) */
+  .k-lo-mc .k-lo-gr > .k-fl-r.comanda { position: relative; }
+  .k-lo-mc .k-lo-r.cu-ic + .k-fl-r.comanda::before { content: ""; position: absolute; top: 0; left: var(--text-dupa-ic); right: var(--rand-linie-dr);
+    height: var(--linie); background: var(--hair); }
+}
+
+/* Paginile Mâncării (lot-mancare-f1.md, §4b): segmentul de sub antet. Alimentele și locurile sunt liste de conținut ca
+   Listele: secțiunile, rândurile și liniile sunt ale pieselor lor (`liste.css`); aici doar locul segmentului
+   și semnul alimentului (E9). */
+@layer componente {
+  /* rândul cu subtitlu din Alimente: 56 (`--row-sub`), ca în planșa din 2 dec, nu cei 59 ai rândului Listelor
+     (padding 10); aerul de sus și de jos e ce rămâne din 56 după titlu și subtitlu, ca la `--iv-sus` (Inventar) */
+  .k-mc-std { --mc-aer-sub: calc((var(--row-sub) - var(--lh-16) - var(--lh-13)) / 2); }
+  .k-mc-std .k-lp-c:has(.k-z-sub) { padding-block: var(--mc-aer-sub); }
+  /* segmentul stă sub antet, pe lățimea paginii, cu marginea de 16 și un aer sub el (spațierea 12 · 16 · 24) */
+  .k-mc-seg { margin: 0 var(--s-4) var(--s-3); }
+  /* aer de 8 în loc de 12 pe butoane: la 320 „Cumpărături” încape în capsulă; la 375 lățimile rămân aceleași (aerul eliberat
+     se împarte egal între cele trei) */
+  .k-mc-seg .k-seg-b { padding: 0 var(--s-2); }
+  /* prima secțiune, fără nimic deasupra, n-are linie: liniile sunt doar între secțiuni */
+  .k-mc-prima::before { content: none; }
+  /* ziua în dreapta rândului: Azi, Mâine și ce a trecut, în chihlimbar și 600 (planșa din 2 dec; ca `.k-fa-t`) */
+  .k-mc-std .k-lp-d[data-ton="chihlimbar"] { font-weight: 600; }
+  /* termenul de sub nume („până azi”, „până mâine”) e 13/400, chihlimbar; 600 rămâne doar la ziua din dreapta și la porții */
+  .k-mc-std .k-lp-sb:not(.k-mc-portii) .k-z-sub .k-z-ch { font-weight: 400; }
+  /* semnul alimentului pe axa semnelor (`--kz-semn`): iconița preparatului, sau inițiala în pătratul conturat al setului
+     (`iconInitiala`, planșa 09: „R” la Roșii), cu aceeași mărime și linie ca iconițele; verde la ce e vegetal */
+  .k-mc-ic { display: flex; color: var(--ink2); }
+  :is(.k-mc-ic, .k-fi-ini)[data-veg] { color: var(--semn-vegetal); }
+  /* inițiala ca iconiță: pătratul și litera în aceeași celulă; litera în culoarea liniei, cea mai mică treaptă a textului */
+  .ui-ini { display: inline-grid; place-items: center; flex: none; }
+  .ui-ini > * { grid-area: 1 / 1; }
+  .ui-ini-l { font: 600 var(--t-11) / 1 var(--f-body); }
+  /* „Adaugă porție” (D8): ultimul rând al secțiunii porțiilor, „+” pe axa semnelor rândurilor de deasupra
+     (`--kz-semn`) și textul la ei, nu pe axa cardului Locurilor */
+  .k-mc-portii .k-lp-lr-nou { grid-template-columns: var(--kz-semn) minmax(0, 1fr); padding-inline: var(--s-4); }
+  /* rândul de scris al Alimentelor („Adaugă”, „Adaugă porție” deschis): „+” și textul pe aceleași axe ca rândul „Adaugă porție” (`--kz-semn`) */
+  .k-fl-r.k-mc-nou { grid-template-columns: var(--kz-semn) minmax(0, 1fr); }
+  /* rândul de scris al paginilor Mâncării: 52 (regula paginilor, 4 dec, 14:27 (B)), nu cei 44 ai piesei Listelor; doar aici */
+  .k-mc-std .k-fl-r.k-lp-nou, .k-mc-std .k-fl-r.k-lp-nou .k-fl-tf { min-height: var(--row-g); }
+  /* „Editează” în capul secțiunii: aliniat la dreapta cu marginea, ținta lui stă peste titlu */
+  .k-lp-st > .k-lp-sa { margin: 0 calc(var(--s-2) * -1) 0 0; }
+}
+
+/* Inventarul, foaia din ⋯ › Inventar (lot-mancare-f1.md, §4c, D7; `docs/referinte/inventar-4-dec/inventar-hotarat.png`):
+   antetul × · titlu · ✓ și foaia sunt ale foii lucrului (`foaie-lucru.css`), segmentul și secțiunile ale paginilor Mâncării
+   (`mancare.css`, `liste.css`); aici doar rândul cu cercul de stare, rândul „Adaugă în …” și „Următorul”. Rândul: cercul de
+   `--bifa-rand` în ținta `--tap` (singurul care schimbă starea), numele cu coșul în același text, cantitatea la dreapta,
+   stinsă (chihlimbar când alimentul e Puțin). Culorile stării: `--stare-destul`, `--stare-putin`, `--stare-deloc`
+   (planșa din 4 dec, 17:32)
+   (roșul trece ca excepție, după planșa din 4 dec, 17:32; [Î 5]).
+   Variabile locale: --iv-sus: aerul de deasupra titlului într-un rând cu rândul doi (rândul de 56 fără cele două linii de text,
+   împărțit în două), pe care îl ia și cantitatea;
+   --iv-inalt: foaia are aceeași înălțime pe orice loc (nu sare între locuri cu rânduri puține și multe);
+   85 % ca fișa alimentului (`fisa.css`, `max-height`). */
+@layer componente {
+  :root { --iv-inalt: 85dvh; --iv-sus: calc((var(--row-sub) - var(--lh-16) - var(--lh-13)) / 2); }
+  .ui-sh.k-foaie.k-foaie-inv { min-height: var(--iv-inalt); max-height: var(--iv-inalt); overflow: hidden; }
+  /* derulează corpul, nu foaia: o foaie cu colțuri rotunde care derulează lasă, în Chromium, colțurile de sus transparente
+     (fondul și perdeaua nu se mai desenează în spatele lor); antetul lipicios rămâne sus în corp */
+  .k-foaie-inv .ui-sh-b { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  /* corpul listei stă pe toată lățimea foii, ca o pagină (antetul și-o ia singur: `.k-fl-h` iese cu `--s-4`) */
+  .k-foaie-inv .ui-handle { display: none; }   /* foaia de jos e fără mâner; tragerea în jos rămâne (`.z-maner`) */
+  .k-iv-corp { margin: 0 calc(-1 * var(--s-4)); padding-bottom: calc(var(--fl-mesaj-h) + var(--s-4)); }   /* mesajul de jos nu acoperă ultimul rând: se poate derula deasupra lui */
+
+  .k-iv-r { position: relative; display: grid; grid-template-columns: var(--bifa-rand) minmax(0, 1fr) auto; column-gap: var(--s-3);
+    align-items: center; min-height: var(--row-g); padding: 0 var(--card-aer); }
+  .k-iv-r.cu-sub { min-height: var(--row-sub); }
+  /* cercul: văzut `--bifa-rand`, centrat pe axa iconițelor (lăsat să iasă din coloana lui, ținta e `--tap`) */
+  .k-iv-cerc { display: grid; place-items: center; width: var(--tap); height: var(--tap); margin: calc((var(--bifa-rand) - var(--tap)) / 2);
+    padding: 0; border: 0; background: none; }
+  .k-iv-pct { width: var(--bifa-rand); height: var(--bifa-rand); border-radius: 50%; background: var(--stare-destul); }
+  .k-iv-cerc[data-stare="putin"] .k-iv-pct { background: var(--stare-putin); }
+  .k-iv-cerc[data-stare="deloc"] .k-iv-pct { background: var(--stare-deloc); }
+  .k-iv-cerc:active .k-iv-pct { opacity: var(--lp-apasat); }
+
+  .k-iv-n, .k-iv-q { min-height: var(--tap); margin: 0; padding: var(--s-2) 0; border: 0; background: none; color: var(--ink);
+    font: 400 var(--t-16) / var(--lh-16) var(--f-body); text-align: start; }
+  .k-iv-n { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+  .k-iv-t { overflow-wrap: anywhere; }
+  /* cantitatea la rândurile cu rândul doi stă pe linia titlului, nu între titlu și rândul doi (5 dec, 07:25 (4)): sus, cu
+     aerul de deasupra titlului din rând (`--iv-sus`), nu centrată */
+  .k-iv-r.cu-sub .k-iv-q { display: flex; align-items: flex-start; align-self: start; padding-block: var(--iv-sus) 0; }
+  .k-iv-sub { color: var(--muted); font: 400 var(--t-13) / var(--lh-13) var(--f-body); }
+  /* coșul: stins, în același text cu numele (după ultimul cuvânt, și când numele se rupe pe două rânduri) */
+  .k-iv-cos { position: relative; display: inline-block; width: var(--ic-mica); height: var(--ic-mica); margin-inline-start: var(--s-2);
+    margin-top: calc((var(--lh-16) - var(--ic-mica)) / 2); color: var(--muted); vertical-align: top; }
+  .k-iv-cos > svg { position: absolute; inset-block-start: 50%; inset-inline-start: 50%; transform: translate(-50%, -50%); }   /* glifa de 16 pe linia textului */
+  .k-iv-q { padding-inline-start: var(--s-3); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .k-iv-r[data-stare="putin"] .k-iv-q { color: var(--chihlimbar); font-weight: 600; }
+  .k-iv-r[data-stare="deloc"] .k-iv-t { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
+
+  /* capătul locului nu poartă linia dintre secțiuni: de la ultimul rând la „Adaugă în …” e pasul rândurilor (52), ca în planșa
+     `inventar-capat.png` (5 dec, 07:25 (6): măsurat 64 cu linia, 52 fără) */
+  .k-iv-capat::before { content: none; }
+  /* la capătul locului: „+ Adaugă în frigider” (axa cercurilor, text în accent) și „Următorul: Congelator ›” */
+  .k-iv-adauga, .k-iv-urm { display: grid; align-items: center; width: 100%; min-height: var(--row-g); padding: 0 var(--card-aer);
+    border: 0; background: none; color: var(--accent); font: 400 var(--t-16) / var(--lh-16) var(--f-body); text-align: start; }
+  .k-iv-adauga { font-weight: 400; grid-template-columns: var(--bifa-rand) minmax(0, 1fr); column-gap: var(--s-3); }
+  .k-iv-adauga > svg { justify-self: center; }
+  .k-iv-urm { grid-template-columns: minmax(0, 1fr) auto; min-height: var(--tap); }
 }
 
 /* Setările, Recent șterse, Zile de naștere, Selecția și cardurile primei deschideri (4b-1, P6.10). Măsurile sunt ale
@@ -3718,7 +4066,8 @@ html, body { background: var(--bg); color: var(--ink); }
   .k-st-r + .k-st-r::before { content: ""; position: absolute; top: 0; left: var(--card-aer); right: var(--rand-linie-dr); height: var(--linie); background: var(--hair); }
   .k-st-t { flex: 1; min-width: 0; }
   .k-st-t small { display: block; font: 400 var(--t-13) / var(--lh-13) var(--f-body); color: var(--muted); }
-  .k-st-v { display: flex; align-items: center; gap: var(--s-1); color: var(--muted); font: 400 var(--t-16) / var(--lh-16) var(--f-body); white-space: nowrap; }
+  /* valoarea lângă ›: 6 văzut (5 dec, ~14:30; `--aer-chev`, tokenuri.css) */
+  .k-st-v { display: flex; align-items: center; gap: var(--aer-chev); color: var(--muted); font: 400 var(--t-16) / var(--lh-16) var(--f-body); white-space: nowrap; }
   .k-st-link { color: var(--accent); }
   .k-st-pc { flex: none; width: var(--punct-calendar); height: var(--punct-calendar); border-radius: 50%; }
   /* rândul unui calendar de fond: bulina pe coloana iconițelor, textul la 48, ca orice rând cu semn (18 nov) */
