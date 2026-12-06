@@ -538,10 +538,10 @@ html, body { background: var(--bg); color: var(--ink); }
 
   /* pagina fixă cât e deschisă o foaie (tastatura.js, `fixeazaPagina`): nu mai are unde fi împinsă la focus */
   html.ui-fix, html.ui-fix body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-  /* corpul fix urcă cu `top: -derulare` (tastatura.js; capul lipicios e ținut pe loc cu `--ui-fix-cap`): cu `top`
-     și `bottom: 0`, corpul are ecranul plus derularea și fondul ajunge până jos (5 dec: Alimente, fișa porțiilor) */
+  /* corpul fix urcă cu `top: -derulare` (tastatura.js): fără `bottom: 0` i-ar rămâne înălțimea ecranului și ar lăsa jos, cât
+     fusese derulat, o bandă din fondul ferestrei (5 dec: Alimente derulată, fișa porțiilor); cu `top` și `bottom`, corpul
+     are ecranul plus derularea și fondul paginii ajunge până jos */
   html.ui-fix body { position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: auto; }
-  html.ui-fix :is(.k-zi-cap, .k-antet-bara):not(.ui-sh *, [data-foaie] *) { translate: 0 var(--ui-fix-cap, 0px); }
 
   /* textul nu se taie niciodată (standardul, 6): se rupe pe rânduri; când nu mai rămân 160 px lângă acțiuni,
      acțiunile trec dedesubt, aliniate la dreapta */
