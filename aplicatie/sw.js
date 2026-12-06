@@ -12,7 +12,9 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(new URL('./', location.href).pathname)) return;
   e.respondWith(caches.open(CACHE).then(async (c) => {
     const avut = await c.match(e.request, { ignoreSearch: true });
-    const proaspat = fetch(e.request).then(async (r) => { if (r.ok) await c.put(e.request, r.clone()).catch(() => {}); return r; }).catch(() => avut);
+    /* `no-cache`: întreabă site-ul de fiecare dată (cu ETag, ieftin), nu memoria browserului, pe care GitHub Pages o ține 10 min:
+       altfel o versiune nouă ajungea pe telefon abia după 10 minute, oricâte redeschideri (6 dec, 21:37) */
+    const proaspat = fetch(e.request, { cache: 'no-cache' }).then(async (r) => { if (r.ok) await c.put(e.request, r.clone()).catch(() => {}); return r; }).catch(() => avut);
     e.waitUntil(proaspat.catch(() => {}));   // actualizarea aterizează și după ce pagina a primit răspunsul
     return avut ?? proaspat;
   }));
