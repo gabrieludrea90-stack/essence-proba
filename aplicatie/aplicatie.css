@@ -3114,6 +3114,10 @@ html, body { background: var(--bg); color: var(--ink); }
      (tokenuri.css) */
   .k-fa-r .k-fi-dr { display: flex; align-items: center; gap: var(--aer-alege); }
   .k-fa-r .k-fi-dr:has(> [data-ic="chev"]) { gap: var(--aer-chev-mic); }
+  /* fișa produsului: o valoare lungă (secțiunea „Carne și pește proaspăt”) nu iese din rând: eticheta își ține locul,
+     valoarea se strânge și capătul ei se estompează (`pagina/incape.js` prinde `nowrap` + `overflow: hidden`) */
+  .k-fp .k-fi-tx { flex: 1 0 auto; }
+  .k-fp .k-fa-r .k-fi-dr { flex: 0 1 auto; min-width: 0; overflow: hidden; }
   /* lotul: patru coloane, iconița locului pe axa iconițelor fișei (5 dec, ~22:00) · cantitatea (fără îngroșare) pe
      axa textului · termenul · − | + (E12; `fise-axe.png`); rândul doi („scoasă azi”) lipit de rândul lui, ca rândul
      doi din liste, iar − | + stă pe mijlocul ambelor linii:
