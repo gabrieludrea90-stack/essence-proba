@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#eef2f1">
 <title>Essence · Laborator</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/framework7@8.3.4/framework7-bundle.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/framework7@9.4.0/framework7-bundle.min.css">
 <style>
 :root{--f7-theme-color:#315f8c;--f7-page-bg-color:#eef2f1;--f7-card-bg-color:#fff;--f7-font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 *{box-sizing:border-box}
-body{background:#eef2f1}
-.lab-content{position:relative;min-height:100vh;background:#eef2f1;overflow:visible}
+html,body,#app{height:auto!important;min-height:100%;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
+body{background:#eef2f1;position:relative}
+#app{min-height:100dvh;overflow:visible!important}
+.lab-content{position:relative;min-height:100dvh;background:#eef2f1;overflow:visible}
 .lab-content{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .lab-head{padding:calc(env(safe-area-inset-top) + 22px) 20px 14px}
 .lab-kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#688087;font-weight:700}
@@ -59,6 +61,7 @@ body{background:#eef2f1}
 <div class="lab-kicker">Essence · mediu experimental</div>
 <h1>Laborator</h1>
 <p>Componente gata făcute. Le testăm, le comparăm, păstrăm ce merită.</p>
+<a class="button button-outline" href="sarcina.html" style="margin-top:12px">Prototip · Foaia unei sarcini</a>
 </header>
 
 <div class="lab-screen active" id="screen-ui">
@@ -177,12 +180,12 @@ body{background:#eef2f1}
 </main>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/framework7@8.3.4/framework7-bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/framework7@9.4.0/framework7-bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
 <script>
 (() => {
-  const app = new Framework7({root:'#app',name:'Essence Laborator',theme:'ios',colors:{primary:'#315f8c'}});
+  const app = new Framework7({root:'#app',name:'Essence Laborator',theme:'auto'});
   const $ = (s) => document.querySelector(s);
   document.querySelectorAll('[data-screen]').forEach(btn => btn.addEventListener('click', () => {
     document.querySelectorAll('[data-screen]').forEach(x => x.classList.toggle('active',x===btn));
