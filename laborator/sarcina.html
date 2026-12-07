@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="Canvas">
+<title>Essence · Foaia unei sarcini</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/framework7@9.4.0/framework7-bundle.min.css">
+<style>
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+body{background:var(--f7-page-bg-color,Canvas)}
+#app{min-height:100dvh}
+.demo-page{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 18px 36px}
+.demo-intro{padding:0 2px 18px}
+.demo-intro h1{font-size:clamp(26px,7vw,34px);letter-spacing:-.04em;margin:6px 0}
+.demo-intro p{margin:0;color:var(--f7-text-color-secondary);font-size:14px;line-height:1.45}
+.demo-kicker{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--f7-text-color-secondary);font-weight:600}
+.demo-open{margin-top:14px}
+.demo-explain{margin-top:18px;font-size:13px;color:var(--f7-text-color-secondary);line-height:1.5}
+.sheet-modal.task-sheet{height:min(92dvh,920px);max-height:calc(100dvh - env(safe-area-inset-top));border-radius:18px 18px 0 0}
+.task-sheet .page{height:100%;background:var(--f7-page-bg-color)}
+.task-sheet .page-content{height:100%;overflow-y:auto;overscroll-behavior:contain;padding:0 0 calc(74px + env(safe-area-inset-bottom))}
+.task-head{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;align-items:center;gap:4px;padding:calc(env(safe-area-inset-top) + 7px) 12px 8px;background:var(--f7-page-bg-color);border-bottom:1px solid var(--f7-list-border-color)}
+.task-head .button{width:40px;height:40px;min-width:40px;padding:0;border-radius:50%}
+.task-head-title{text-align:center;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task-head-title a{color:var(--f7-theme-color);text-decoration:none}
+.task-body{padding:10px 16px 18px}
+.task-cap{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:16px 2px 22px;align-items:start}
+.task-done{width:28px;height:28px;border-radius:50%;border:2px solid var(--f7-list-item-border-color);background:transparent;color:var(--f7-theme-color);display:grid;place-items:center;margin-top:3px}
+.task-done.done{background:var(--f7-theme-color);border-color:var(--f7-theme-color);color:white}
+.task-title-input{width:100%;border:0;background:transparent;color:var(--f7-text-color);font:600 23px/1.2 var(--f7-font-family);letter-spacing:-.035em;padding:0;outline:none}
+.task-detail-input{width:100%;border:0;background:transparent;color:var(--f7-text-color-secondary);font:400 15px/1.4 var(--f7-font-family);padding:7px 0 0;outline:none;resize:none}
+.task-group{margin:0 0 18px}
+.task-group-heading{font-size:12px;font-weight:600;color:var(--f7-list-item-title-text-color);margin:0 4px 7px}
+.task-card{background:var(--f7-card-bg-color);border-radius:14px;overflow:hidden}
+.task-row{width:100%;min-height:52px;display:flex;align-items:center;gap:12px;padding:9px 13px;border:0;border-bottom:1px solid var(--f7-list-item-border-color);background:transparent;color:var(--f7-text-color);text-align:left;font:400 15px/1.3 var(--f7-font-family)}
+.task-row:last-child{border-bottom:0}
+.task-row:active{background:var(--f7-list-item-pressed-bg-color)}
+.task-icon{width:24px;flex:none;text-align:center;color:var(--f7-list-item-title-text-color);font-size:18px}
+.task-label{flex:1;min-width:0}
+.task-value{max-width:58%;color:var(--f7-text-color-secondary);font-size:14px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task-chevron{color:var(--f7-list-chevron-icon-color);font-size:20px;line-height:1}
+.task-row.readonly .task-value{color:var(--f7-text-color-secondary)}
+.task-row.readonly .task-chevron{display:none}
+.task-row.switch-row{min-height:58px}
+.task-row .toggle{flex:none}
+.task-steps{padding:4px 0}
+.task-step{display:flex;align-items:center;gap:10px;padding:8px 13px;min-height:48px}
+.task-step button.step-check{width:23px;height:23px;border-radius:50%;border:1.5px solid var(--f7-list-item-border-color);background:transparent;color:white;display:grid;place-items:center;flex:none;padding:0}
+.task-step button.step-check.checked{background:var(--f7-theme-color);border-color:var(--f7-theme-color)}
+.task-step input{flex:1;min-width:0;border:0;background:transparent;color:var(--f7-text-color);font:400 15px var(--f7-font-family);outline:none;padding:5px 0}
+.task-step input.completed{text-decoration:line-through;color:var(--f7-text-color-secondary)}
+.task-step .step-remove{border:0;background:transparent;color:var(--f7-text-color-secondary);font-size:19px;padding:4px 7px}
+.task-add-step{display:flex;align-items:center;gap:10px;padding:9px 13px 12px;color:var(--f7-theme-color)}
+.task-add-step input{border:0;background:transparent;outline:none;color:var(--f7-text-color);font:400 15px var(--f7-font-family);min-width:0;flex:1}
+.task-note{width:100%;min-height:92px;border:0;resize:vertical;background:transparent;color:var(--f7-text-color);font:400 15px/1.5 var(--f7-font-family);padding:13px;outline:none}
+.task-note::placeholder{color:var(--f7-text-color-secondary)}
+.task-note-tools{display:flex;gap:6px;padding:0 10px 10px}
+.task-note-tools .button{min-width:36px}
+.task-bottom{position:sticky;bottom:0;z-index:15;display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--f7-page-bg-color);border-top:1px solid var(--f7-list-border-color);overflow-x:auto;white-space:nowrap}
+.task-bottom .button{flex:none}
+.task-subpage{display:none;min-height:100%}
+.task-subpage.active{display:block}
+.task-subhead{position:sticky;top:0;z-index:10;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:calc(env(safe-area-inset-top) + 7px) 12px 8px;background:var(--f7-page-bg-color);border-bottom:1px solid var(--f7-list-border-color)}
+.task-subhead h2{font-size:17px;font-weight:600;text-align:center;margin:0}
+.task-subhead .button{width:40px;height:40px;padding:0;border-radius:50%}
+.task-subbody{padding:16px}
+.task-summary{font-size:14px;color:var(--f7-text-color-secondary);line-height:1.45;margin:0 2px 16px}
+.task-page-card{background:var(--f7-card-bg-color);border-radius:14px;overflow:hidden;margin-bottom:16px}
+.task-page-field{padding:12px 14px;border-bottom:1px solid var(--f7-list-item-border-color)}
+.task-page-field:last-child{border-bottom:0}
+.task-page-field label{display:block;font-size:12px;color:var(--f7-text-color-secondary);margin-bottom:7px}
+.task-page-field input,.task-page-field textarea,.task-page-field select{width:100%;border:0;background:transparent;color:var(--f7-text-color);font:400 16px var(--f7-font-family);outline:none;padding:3px 0}
+.task-page-field textarea{min-height:70px;resize:vertical}
+.task-choice{display:flex;align-items:center;gap:10px;min-height:48px;padding:9px 14px;border-bottom:1px solid var(--f7-list-item-border-color)}
+.task-choice:last-child{border-bottom:0}
+.task-choice input{width:20px;height:20px;accent-color:var(--f7-theme-color)}
+.task-choice span{flex:1}
+.task-search{width:100%;padding:12px 14px;border:0;border-radius:12px;background:var(--f7-input-bg-color);color:var(--f7-text-color);font:400 16px var(--f7-font-family);margin-bottom:12px}
+.task-sub-actions{display:flex;gap:10px;margin-top:18px}
+.task-sub-actions .button{flex:1}
+.task-popover{width:240px}
+.task-popover .list{margin:0}
+.task-footnote{font-size:12px;color:var(--f7-text-color-secondary);padding:0 4px 14px;line-height:1.45}
+@media(min-width:700px){.sheet-modal.task-sheet{width:min(620px,94vw);left:50%;transform:translateX(-50%);border-radius:18px 18px 0 0}}
+</style>
+</head>
+<body>
+<div id="app">
+<main class="demo-page">
+<header class="demo-intro">
+<div class="demo-kicker">Essence · laborator de componente</div>
+<h1>Foaia unei sarcini</h1>
+<p>Prototip funcțional construit cu piesele standard Framework7 9.4.0, fără o temă vizuală aleasă manual.</p>
+<button class="button button-fill demo-open" id="openTask">Deschide foaia completă</button>
+<p class="demo-explain">Date demonstrative. Modificările, pașii și selecțiile funcționează local, în această pagină; nu sunt salvate în Essence și nu ating date reale.</p>
+</header>
+<div class="card">
+<div class="card-content card-content-padding">
+<p><b>Ce poți testa</b></p>
+<p class="text-color-secondary">Deschiderea și derularea foii, câmpurile, paginile secundare, comutatorul, pașii, nota, meniul de acțiuni, renunțarea și salvarea demonstrativă.</p>
+</div>
+</div>
+</main>
+
+<div class="sheet-modal task-sheet" id="taskSheet">
+<div class="page">
+<div class="page-content">
+<div id="taskMain">
+<header class="task-head">
+<button class="button button-round button-outline" id="taskCancel" aria-label="Închide">×</button>
+<div class="task-head-title"><a href="#" id="taskDay">Azi ›</a></div>
+<button class="button button-round button-outline" id="taskMore" aria-label="Mai multe">⋯</button>
+<button class="button button-round button-fill" id="taskSave" aria-label="Salvează">✓</button>
+</header>
+<div class="task-body">
+<section class="task-cap">
+<button class="task-done" id="taskDone" aria-label="Finalizează sarcina" aria-pressed="false"></button>
+<div>
+<input class="task-title-input" id="taskTitle" value="Sună la bancă" aria-label="Titlul sarcinii">
+<textarea class="task-detail-input" id="taskDetails" rows="2" aria-label="Detalii">Întreabă despre comisionul de administrare și actualizarea datelor.</textarea>
+</div>
+</section>
+
+<section class="task-group">
+<div class="task-group-heading">Timp</div>
+<div class="task-card">
+<button class="task-row" data-page="cand"><span class="task-icon">◷</span><span class="task-label">Când</span><span class="task-value" id="whenValue">Azi · 8:30 · 15 min</span><span class="task-chevron">›</span></button>
+<button class="task-row" data-page="termen"><span class="task-icon">▣</span><span class="task-label">Termen</span><span class="task-value" id="deadlineValue">Vineri, 11 dec</span><span class="task-chevron">›</span></button>
+</div>
+</section>
+
+<section class="task-group">
+<div class="task-group-heading">Detalii</div>
+<div class="task-card">
+<button class="task-row" data-page="unde"><span class="task-icon">⌖</span><span class="task-label">Unde</span><span class="task-value" id="placeValue">Acasă</span><span class="task-chevron">›</span></button>
+<button class="task-row" data-page="persoane"><span class="task-icon">♙</span><span class="task-label">Persoane</span><span class="task-value" id="peopleValue">Gabriel</span><span class="task-chevron">›</span></button>
+<button class="task-row" data-page="lista"><span class="task-icon">☷</span><span class="task-label">Listă</span><span class="task-value" id="listValue">De rezolvat</span><span class="task-chevron">›</span></button>
+<div class="task-row readonly"><span class="task-icon">▦</span><span class="task-label">Calendar</span><span class="task-value">Nu este o programare</span></div>
+<button class="task-row" data-page="etichete"><span class="task-icon">◇</span><span class="task-label">Etichete</span><span class="task-value" id="tagsValue">Personal · Telefon</span><span class="task-chevron">›</span></button>
+<div class="task-row switch-row"><span class="task-icon">⚑</span><span class="task-label">Important</span><label class="toggle"><input type="checkbox" id="importantToggle" checked><span class="toggle-icon"></span></label></div>
+</div>
+</section>
+
+<section class="task-group">
+<div class="task-group-heading">Pași</div>
+<div class="task-card task-steps" id="stepsList">
+<div class="task-step"><button class="step-check checked" aria-label="Marchează pasul" aria-pressed="true">✓</button><input class="completed" value="Verifică programul băncii" aria-label="Pas"><button class="step-remove" aria-label="Șterge pasul">×</button></div>
+<div class="task-step"><button class="step-check" aria-label="Marchează pasul" aria-pressed="false"></button><input value="Pregătește întrebările" aria-label="Pas"><button class="step-remove" aria-label="Șterge pasul">×</button></div>
+<div class="task-step"><button class="step-check" aria-label="Marchează pasul" aria-pressed="false"></button><input value="Notează răspunsul" aria-label="Pas"><button class="step-remove" aria-label="Șterge pasul">×</button></div>
+<div class="task-add-step"><span>＋</span><input id="newStep" placeholder="Adaugă un pas" enterkeyhint="done"></div>
+</div>
+</section>
+
+<section class="task-group">
+<div class="task-group-heading">Notă</div>
+<div class="task-card">
+<textarea class="task-note" id="taskNote" placeholder="Adaugă o notă">Am nevoie de CNP și ultima factură.</textarea>
+<div class="task-note-tools">
+<button class="button button-small button-outline" data-format="bold"><b>B</b></button>
+<button class="button button-small button-outline" data-format="italic"><i>I</i></button>
+<button class="button button-small button-outline" data-format="list">☷</button>
+</div>
+</div>
+</section>
+<p class="task-footnote">Foaie demonstrativă. Structura urmează gruparea aprobată în Essence: Timp · Detalii · Pași · Notă.</p>
+</div>
+<div class="task-bottom">
+<button class="button button-small button-outline" id="addImportant">＋ Important</button>
+<button class="button button-small button-outline" id="addSteps">＋ Pași</button>
+<button class="button button-small button-outline" id="addTag">＋ Etichetă</button>
+<button class="button button-small button-outline" id="attachNote" disabled>⌁ Atașament</button>
+</div>
+</div>
+
+<div class="task-subpage" id="sub-cand">
+<header class="task-subhead"><button class="button button-round button-outline" data-back>‹</button><h2>Când</h2><span></span></header>
+<div class="task-subbody">
+<p class="task-summary">Alege momentul și durata sarcinii. O singură formă de rezumat rămâne în foaie.</p>
+<div class="task-page-card">
+<div class="task-page-field"><label for="whenNatural">Scrie cum ai spune</label><input id="whenNatural" value="azi la 8:30, 15 minute" placeholder="Ex. joi la 17"></div>
+<div class="task-choice"><span>Zi</span><input id="whenDate" type="date" value="2026-12-07"></div>
+<div class="task-choice"><span>Ora</span><input id="whenTime" type="time" value="08:30"></div>
+<div class="task-choice"><span>Durată</span><select id="whenDuration"><option value="5">5 min</option><option value="15" selected>15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30 min</option></select></div>
+</div>
+<div class="task-page-card">
+<div class="task-choice"><span>Repetare</span><select id="repeatValue"><option value="Fără" selected>Fără</option><option>Zilnic</option><option>Săptămânal</option><option>Lunar</option><option>Personalizat…</option></select></div>
+<div class="task-choice"><span>Alertă</span><select id="alertValue"><option value="Fără">Fără</option><option selected>La început</option><option>5 min înainte</option><option>10 min înainte</option><option>30 min înainte</option><option>Altă oră…</option></select></div>
+</div>
+<div class="task-sub-actions"><button class="button button-fill" id="saveWhen">Păstrează</button></div>
+</div>
+</div>
+
+<div class="task-subpage" id="sub-termen">
+<header class="task-subhead"><button class="button button-round button-outline" data-back>‹</button><h2>Termen</h2><span></span></header>
+<div class="task-subbody">
+<p class="task-summary">Termenul este separat de momentul în care lucrezi la sarcină.</p>
+<div class="task-page-card">
+<div class="task-page-field"><label for="deadlineDate">Data termenului</label><input id="deadlineDate" type="date" value="2026-12-11"></div>
+<div class="task-page-field"><label for="deadlineConsequence">Consecința / motivul</label><textarea id="deadlineConsequence">Se închide perioada de actualizare.</textarea></div>
+</div>
+<div class="task-sub-actions"><button class="button button-fill" id="saveDeadline">Păstrează</button><button class="button button-outline" id="clearDeadline">Elimină termenul</button></div>
+</div>
+</div>
+
+<div class="task-subpage" id="sub-unde">
+<header class="task-subhead"><button class="button button-round button-outline" data-back>‹</button><h2>Unde</h2><span></span></header>
+<div class="task-subbody">
+<p class="task-summary">Alege locul asociat sarcinii.</p>
+<input class="task-search" id="placeSearch" placeholder="Caută un loc">
+<div class="task-page-card" id="placeChoices">
+<label class="task-choice"><input type="radio" name="place" value="Acasă" checked><span>Acasă</span></label>
+<label class="task-choice"><input type="radio" name="place" value="Serviciu"><span>Serviciu</span></label>
+<label class="task-choice"><input type="radio" name="place" value="În oraș"><span>În oraș</span></label>
+<label class="task-choice"><input type="radio" name="place" value="Alt loc"><span>Alt loc</span></label>
+</div>
+<div class="task-sub-actions"><button class="button button-fill" id="savePlace">Păstrează</button></div>
+</div>
+</div>
+
+<div class="task-subpage" id="sub-persoane">
+<header class="task-subhead"><button class="button button-round button-outline" data-back>‹</button><h2>Persoane</h2><span></span></header>
+<div class="task-subbody">
+<p class="task-summary">Persoanele asociate sarcinii.</p>
+<input class="task-search" id="peopleSearch" placeholder="Caută persoane">
+<div class="task-page-card" id="peopleChoices">
+<label class="task-choice"><input type="checkbox" value="Gabriel" checked><span>Gabriel</span></label>
+<label class="task-choice"><input type="checkbox" value="Cătălina"><span>Cătălina</span></label>
+<label class="task-choice"><input type="checkbox" value="Iosif"><span>Iosif</span></label>
+</div>
+<div class="task-sub-actions"><button class="button button-fill" id="savePeople">Păstrează</button></div>
+</div>
+</div>
+
+<div class="task-subpage" id="sub-lista">
+<header class="task-subhead"><button class="button button-round button-outline" data-back>‹</button><h2>Listă</h2><span></span></header>
+<div class="task-subbody">
+<p class="task-summary">Alege lista în care apare sarcina.</p>
+<input class="task-search" id="listSearch" placeholder="Caută liste">
+<div class="task-page-card" id="listChoices">
+<label class="task-choice"><input type="radio" name="list" value="De rezolvat" checked><span>De rezolvat</span></label>
+<label class="task-choice"><input type="radio" name="list" value="Acasă"><span>Acasă</span></label>
+<label class="task-choice"><input type="radio" name="list" value="Personal"><span>Personal</span></label>
+<label class="task-choice"><input type="radio" name="list" value="Cumpărături"><span>Cumpărături</span></label>
+</div>
+<div class="task-sub-actions"><button class="button button-fill" id="saveList">Păstrează</button></div>
+</div>
+</div>
+
+<div class="task-subpage" id="sub-etichete">
+<header class="task-subhead"><button class="button button-round button-outline" data-back>‹</button><h2>Etichete</h2><span></span></header>
+<div class="task-subbody">
+<p class="task-summary">Poți asocia mai multe etichete.</p>
+<input class="task-search" id="tagSearch" placeholder="Caută etichete">
+<div class="task-page-card" id="tagChoices">
+<label class="task-choice"><input type="checkbox" value="Personal" checked><span>Personal</span></label>
+<label class="task-choice"><input type="checkbox" value="Telefon" checked><span>Telefon</span></label>
+<label class="task-choice"><input type="checkbox" value="Important"><span>Important</span></label>
+<label class="task-choice"><input type="checkbox" value="De urmărit"><span>De urmărit</span></label>
+</div>
+<div class="task-sub-actions"><button class="button button-fill" id="saveTags">Păstrează</button></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="popover task-popover" id="taskMenu">
+<div class="popover-inner">
+<div class="list">
+<ul>
+<li><a href="#" class="list-button item-link popover-close" data-action="later">Mai târziu</a></li>
+<li><a href="#" class="list-button item-link popover-close" data-action="move">Mută</a></li>
+<li><a href="#" class="list-button item-link popover-close" data-action="duplicate">Duplică</a></li>
+<li><a href="#" class="list-button item-link popover-close" data-action="stop">Nu se mai face</a></li>
+<li><a href="#" class="list-button item-link popover-close text-color-red" data-action="delete">Șterge</a></li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/framework7@9.4.0/framework7-bundle.min.js"></script>
+<script>
+(() => {
+  const app = new Framework7({ root: '#app', name: 'Essence · Foaie sarcină', theme: 'auto' });
+  const $ = (s, root=document) => root.querySelector(s);
+  const $$ = (s, root=document) => [...root.querySelectorAll(s)];
+  const sheet = app.sheet.create({ el: '#taskSheet', backdrop: true, swipeToClose: 'to-bottom', closeByBackdropClick: true });
+  const initial = {
+    title: $('#taskTitle').value, details: $('#taskDetails').value, when: 'Azi · 8:30 · 15 min',
+    deadline: 'Vineri, 11 dec', place: 'Acasă', people: ['Gabriel'], list: 'De rezolvat',
+    tags: ['Personal','Telefon'], important: true, done: false, note: $('#taskNote').value
+  };
+  let dirty = false, currentPage = null;
+  const markDirty = () => { dirty = true; };
+  const toast = text => app.toast.create({ text, closeTimeout: 1700, position: 'center' }).open();
+  const updateSummary = () => {
+    $('#whenValue').textContent = $('#whenValue').dataset.value || initial.when;
+    $('#deadlineValue').textContent = $('#deadlineValue').dataset.value || initial.deadline;
+  };
+  function openPage(name) {
+    currentPage = name;
+    $('#taskMain').style.display = 'none';
+    $$('.task-subpage').forEach(p => p.classList.toggle('active', p.id === 'sub-' + name));
+    const page = $('#sub-' + name);
+    if (page) { page.scrollTop = 0; $('.page-content', $('#taskSheet')).scrollTop = 0; }
+  }
+  function backPage() {
+    currentPage = null;
+    $$('.task-subpage').forEach(p => p.classList.remove('active'));
+    $('#taskMain').style.display = '';
+    $('.page-content', $('#taskSheet')).scrollTop = 0;
+  }
+  $$('#taskMain [data-page]').forEach(row => row.addEventListener('click', () => openPage(row.dataset.page)));
+  $$('[data-back]').forEach(b => b.addEventListener('click', backPage));
+  $('#openTask').addEventListener('click', () => sheet.open());
+  $('#taskCancel').addEventListener('click', () => {
+    if (!dirty) { sheet.close(); return; }
+    app.dialog.confirm('Modificările făcute în această foaie se vor pierde.', 'Renunți la modificări?', () => { dirty=false; sheet.close(); });
+  });
+  $('#taskSave').addEventListener('click', () => {
+    if (!$('#taskTitle').value.trim()) { toast('Sarcina are nevoie de un titlu.'); $('#taskTitle').focus(); return; }
+    dirty=false; toast('Sarcina a fost salvată în această demonstrație.'); sheet.close();
+  });
+  $('#taskDone').addEventListener('click', () => {
+    const b=$('#taskDone'); b.classList.toggle('done'); b.textContent=b.classList.contains('done')?'✓':''; b.setAttribute('aria-pressed',String(b.classList.contains('done'))); markDirty();
+  });
+  $('#taskMore').addEventListener('click', () => app.popover.open('#taskMenu', '#taskMore'));
+  $$('#taskMenu [data-action]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    const action=a.dataset.action;
+    if (action==='delete' || action==='stop') {
+      app.dialog.confirm(action==='delete'?'Sarcina va fi eliminată din această demonstrație.':'Sarcina va fi marcată ca nefiind necesară.', action==='delete'?'Ștergi sarcina?':'Nu se mai face?', () => { toast(action==='delete'?'Sarcina a fost ștearsă.':'Sarcina a fost oprită.'); sheet.close(); });
+    } else if (action==='later') toast('Acțiunea „Mai târziu” a fost simulată.');
+    else if (action==='move') toast('Deschide alegerea zilei din pagina Când pentru a muta sarcina.');
+    else toast('A fost creată o copie demonstrativă.');
+  }));
+  ['taskTitle','taskDetails','taskNote'].forEach(id => $('#'+id).addEventListener('input', markDirty));
+  $('#importantToggle').addEventListener('change', markDirty);
+  $('#taskDay').addEventListener('click', e => { e.preventDefault(); toast('Locul de origine: Agenda · Azi.'); });
+  $('#saveWhen').addEventListener('click', () => {
+    const date=$('#whenDate').value, time=$('#whenTime').value, mins=Number($('#whenDuration').value);
+    const d=date ? new Date(date+'T12:00:00') : new Date();
+    const day=d.toLocaleDateString('ro-RO',{weekday:'short',day:'numeric',month:'short'}).replace('.','');
+    const dur=mins>=60 ? (mins%60 ? Math.floor(mins/60)+' h '+mins%60+' min' : mins/60+' h') : mins+' min';
+    const value=day+' · '+time+' · '+dur;
+    $('#whenValue').dataset.value=value; $('#whenValue').textContent=value;
+    markDirty(); backPage(); toast('Momentul a fost actualizat.');
+  });
+  $('#saveDeadline').addEventListener('click', () => {
+    const date=$('#deadlineDate').value;
+    if (!date) { $('#deadlineValue').dataset.value='Fără termen'; }
+    else { const d=new Date(date+'T12:00:00'); $('#deadlineValue').dataset.value=d.toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long'}); }
+    $('#deadlineValue').textContent=$('#deadlineValue').dataset.value; markDirty(); backPage();
+  });
+  $('#clearDeadline').addEventListener('click', () => { $('#deadlineDate').value=''; $('#deadlineConsequence').value=''; $('#deadlineValue').dataset.value='Fără termen'; $('#deadlineValue').textContent='Fără termen'; markDirty(); backPage(); });
+  $('#savePlace').addEventListener('click', () => { const v=$('input[name="place"]:checked')?.value || ''; $('#placeValue').textContent=v; markDirty(); backPage(); });
+  $('#savePeople').addEventListener('click', () => { const v=$$('#peopleChoices input:checked').map(x=>x.value); $('#peopleValue').textContent=v.join(' · ') || 'Nimeni'; markDirty(); backPage(); });
+  $('#saveList').addEventListener('click', () => { $('#listValue').textContent=$('input[name="list"]:checked')?.value || 'Fără listă'; markDirty(); backPage(); });
+  $('#saveTags').addEventListener('click', () => { const v=$$('#tagChoices input:checked').map(x=>x.value); $('#tagsValue').textContent=v.join(' · ') || 'Fără etichete'; markDirty(); backPage(); });
+  function filter(inputId, listId) {
+    $('#'+inputId).addEventListener('input', e => {
+      const q=e.target.value.toLocaleLowerCase('ro');
+      $$('.task-choice', $('#'+listId)).forEach(row => row.hidden=!row.textContent.toLocaleLowerCase('ro').includes(q));
+    });
+  }
+  filter('placeSearch','placeChoices'); filter('peopleSearch','peopleChoices'); filter('listSearch','listChoices'); filter('tagSearch','tagChoices');
+  $('#newStep').addEventListener('keydown', e => {
+    if (e.key!=='Enter') return;
+    e.preventDefault(); const value=e.target.value.trim(); if (!value) return;
+    const row=document.createElement('div'); row.className='task-step';
+    row.innerHTML='<button class="step-check" aria-label="Marchează pasul" aria-pressed="false"></button><input aria-label="Pas"><button class="step-remove" aria-label="Șterge pasul">×</button>';
+    $('input',row).value=value; $('#newStep').parentElement.before(row); e.target.value=''; markDirty(); $('input',row).focus();
+  });
+  $('#stepsList').addEventListener('click', e => {
+    const check=e.target.closest('.step-check');
+    const remove=e.target.closest('.step-remove');
+    if (check) { check.classList.toggle('checked'); check.textContent=check.classList.contains('checked')?'✓':''; check.setAttribute('aria-pressed',String(check.classList.contains('checked'))); const input=check.nextElementSibling; input.classList.toggle('completed'); markDirty(); }
+    if (remove) { remove.closest('.task-step').remove(); markDirty(); }
+  });
+  $('#stepsList').addEventListener('input', e => { if(e.target.matches('input')) markDirty(); });
+  $$('.task-note-tools [data-format]').forEach(b => b.addEventListener('click', () => {
+    const area=$('#taskNote'), fmt=b.dataset.format, start=area.selectionStart, end=area.selectionEnd, value=area.value;
+    if(fmt==='bold') area.value=value.slice(0,start)+'**'+value.slice(start,end)+'**'+value.slice(end);
+    if(fmt==='italic') area.value=value.slice(0,start)+'_'+value.slice(start,end)+'_'+value.slice(end);
+    if(fmt==='list') area.value=value.slice(0,start)+'\n• '+value.slice(start,end)+value.slice(end);
+    area.focus(); markDirty();
+  }));
+  $('#addImportant').addEventListener('click', () => { $('#importantToggle').checked=true; markDirty(); toast('Important este activ.'); });
+  $('#addSteps').addEventListener('click', () => { $('#newStep').focus(); $('.page-content', $('#taskSheet')).scrollTo({top:$('#stepsList').offsetTop,behavior:'smooth'}); });
+  $('#addTag').addEventListener('click', () => openPage('etichete'));
+  $('#attachNote').addEventListener('click', () => toast('Atașamentele nu sunt disponibile în această probă.'));
+  sheet.on('opened', () => { backPage(); $('.page-content', $('#taskSheet')).scrollTop=0; });
+  sheet.on('close', () => { if(currentPage) backPage(); });
+})();
+</script>
+</body>
+</html>
