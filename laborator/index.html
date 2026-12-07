@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef2f1">
+<title>Essence · Laborator</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/framework7@8.3.4/framework7-bundle.min.css">
+<style>
+:root{--f7-theme-color:#315f8c;--f7-page-bg-color:#eef2f1;--f7-card-bg-color:#fff;--f7-font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{background:#eef2f1}
+.view-main,.page{background:#eef2f1}
+.page-content{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.lab-head{padding:calc(env(safe-area-inset-top) + 22px) 20px 14px}
+.lab-kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#688087;font-weight:700}
+.lab-head h1{font-size:30px;letter-spacing:-.04em;margin:5px 0 4px;color:#1b2a2e}
+.lab-head p{margin:0;color:#627277;font-size:14px}
+.lab-section{padding:0 16px 18px}
+.lab-title{font-size:18px;font-weight:700;margin:14px 4px 10px;color:#1b2a2e;letter-spacing:-.02em}
+.lab-note{font-size:13px;color:#687a7e;margin:0 4px 10px;line-height:1.45}
+.lab-card{background:#fff;border-radius:22px;padding:16px;margin:0 0 12px;box-shadow:0 2px 12px rgba(27,42,46,.045)}
+.lab-row{display:flex;align-items:center;gap:10px}
+.lab-row>*{min-width:0}
+.lab-pill{font-size:11px;border-radius:20px;padding:5px 9px;background:#edf3f7;color:#315f8c;font-weight:700}
+.lab-muted{color:#718185;font-size:13px}
+.lab-demo-btn{border:0;border-radius:14px;padding:12px 15px;background:#315f8c;color:white;font:600 14px system-ui;cursor:pointer}
+.lab-demo-btn.secondary{background:#edf2f4;color:#315f8c}
+.lab-demo-btn.tertiary{background:transparent;color:#315f8c}
+.lab-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.lab-field{width:100%;border:1px solid #dce4e4;border-radius:13px;padding:13px 14px;background:#fbfcfc;font:15px system-ui;color:#1b2a2e;outline:none}
+.lab-field:focus{border-color:#6389ad;box-shadow:0 0 0 3px rgba(49,95,140,.1)}
+.lab-label{display:block;font-size:12px;font-weight:700;color:#687a7e;margin:12px 0 6px}
+.lab-list{margin:0;padding:0;list-style:none}
+.lab-list li{display:flex;align-items:center;gap:10px;padding:13px 2px;border-bottom:1px solid #edf0f0}
+.lab-list li:last-child{border-bottom:0}
+.lab-dot{width:9px;height:9px;border-radius:50%;background:#83a2b8;flex:none}
+.lab-grip{color:#9aa8aa;font-size:18px;cursor:grab;touch-action:none}
+.lab-tabbar{position:fixed;z-index:500;left:0;right:0;bottom:0;background:rgba(255,255,255,.94);backdrop-filter:blur(16px);border-top:1px solid #e6ebeb;padding:7px 8px calc(7px + env(safe-area-inset-bottom));display:flex;justify-content:space-around}
+.lab-tabbar button{border:0;background:none;color:#718185;font:600 11px system-ui;display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px 8px}
+.lab-tabbar button.active{color:#315f8c}
+.lab-tabbar .ico{font-size:19px;line-height:20px}
+.lab-screen{display:none}.lab-screen.active{display:block}
+.lab-divider{height:1px;background:#edf0f0;margin:13px 0}
+.lab-stat{font-size:27px;font-weight:750;letter-spacing:-.04em;color:#1b2a2e}
+.lab-stat-caption{font-size:12px;color:#758488}
+.lab-chip{display:inline-flex;padding:6px 10px;border-radius:20px;background:#f0f4f4;color:#53686d;font-size:12px;margin:3px 4px 3px 0}
+.sortable-ghost{opacity:.35;background:#e9f1f5}
+.sortable-chosen{background:#f4f8fa}
+.f7-sheet .page-content{padding:22px 18px}
+.sheet-handle{width:38px;height:4px;border-radius:5px;background:#d7dfdf;margin:0 auto 18px}
+@media(min-width:700px){.page-content{max-width:760px;margin:0 auto}.lab-head,.lab-section{max-width:760px;margin-left:auto;margin-right:auto}.lab-tabbar{max-width:760px;left:50%;transform:translateX(-50%);border:1px solid #e6ebeb;border-bottom:0;border-radius:18px 18px 0 0}}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="view view-main view-init">
+<div class="page" data-name="laborator">
+<div class="page-content">
+<header class="lab-head">
+<div class="lab-kicker">Essence · mediu experimental</div>
+<h1>Laborator</h1>
+<p>Componente gata făcute. Le testăm, le comparăm, păstrăm ce merită.</p>
+</header>
+
+<div class="lab-screen active" id="screen-ui">
+<section class="lab-section">
+<div class="lab-title">Componente de interfață</div>
+<p class="lab-note">Framework7 · butoane, carduri, acțiuni și foi care se deschid de jos.</p>
+<div class="lab-card">
+<div class="lab-row" style="justify-content:space-between"><strong>O acțiune simplă</strong><span class="lab-pill">Framework7</span></div>
+<p class="lab-muted">Feedback imediat, fără să părăsești ecranul.</p>
+<div class="lab-actions">
+<button class="lab-demo-btn" id="toastBtn">Arată confirmarea</button>
+<button class="lab-demo-btn secondary" id="dialogBtn">Deschide dialogul</button>
+<button class="lab-demo-btn tertiary" id="sheetBtn">Deschide foaia</button>
+</div>
+</div>
+<div class="lab-card">
+<strong>Un card de conținut</strong>
+<p class="lab-muted">Poate conține titlu, descriere, stare și acțiuni. Testăm densitatea și ierarhia.</p>
+<div class="lab-divider"></div>
+<div class="lab-row" style="justify-content:space-between"><span>Exemplu de element</span><span class="lab-pill">Activ</span></div>
+</div>
+<div class="lab-card">
+<strong>Selecție segmentată</strong>
+<p class="lab-muted">O alternativă la taburi sau selectoare clasice.</p>
+<div class="segmented segmented-raised" style="margin-top:12px">
+<button class="button button-active" data-segment="Zi">Zi</button>
+<button class="button" data-segment="Săptămână">Săptămână</button>
+<button class="button" data-segment="Tot">Tot</button>
+</div>
+<div class="lab-muted" id="segmentResult" style="margin-top:10px">Selecție: Zi</div>
+</div>
+</section>
+</div>
+
+<div class="lab-screen" id="screen-forms">
+<section class="lab-section">
+<div class="lab-title">Formulare și selecție</div>
+<p class="lab-note">Câmpuri, validare, completare și selecție din listă. Datele sunt demonstrative și rămân doar în această pagină.</p>
+<div class="lab-card">
+<strong>Înregistrare rapidă</strong>
+<label class="lab-label" for="demoName">Denumire</label>
+<input class="lab-field" id="demoName" placeholder="Ex. Pregătește cina">
+<label class="lab-label" for="demoCategory">Categorie</label>
+<select class="lab-field" id="demoCategory"><option value="">Alege categoria</option><option>Acasă</option><option>Copil</option><option>Cumpărături</option><option>Personal</option></select>
+<label class="lab-label" for="demoDate">Data</label>
+<input class="lab-field" id="demoDate" type="date">
+<div class="lab-actions"><button class="lab-demo-btn" id="saveDemo">Adaugă elementul</button></div>
+<div id="formFeedback" class="lab-muted" style="margin-top:10px" aria-live="polite"></div>
+</div>
+<div class="lab-card">
+<strong>Căutare în listă</strong>
+<div class="searchbar searchbar-inline" style="margin:12px 0 4px">
+<div class="searchbar-inner">
+<div class="searchbar-input-wrap"><input id="filterInput" type="search" placeholder="Caută un element"><i class="searchbar-clear"></i></div>
+</div>
+</div>
+<ul class="lab-list" id="filterList">
+<li><span class="lab-dot"></span><span>Notă rapidă</span></li>
+<li><span class="lab-dot"></span><span>Masă consumată</span></li>
+<li><span class="lab-dot"></span><span>Element de cumpărat</span></li>
+<li><span class="lab-dot"></span><span>Activitate copil</span></li>
+<li><span class="lab-dot"></span><span>Cheltuială</span></li>
+</ul>
+</div>
+</section>
+</div>
+
+<div class="lab-screen" id="screen-lists">
+<section class="lab-section">
+<div class="lab-title">Liste și organizare</div>
+<p class="lab-note">SortableJS · reordonare prin tragere. Testăm dacă gestul este comod pe telefon și dacă affordance-ul este suficient de clar.</p>
+<div class="lab-card">
+<div class="lab-row" style="justify-content:space-between"><strong>Listă demonstrativă</strong><span class="lab-pill">Trage pentru reordonare</span></div>
+<ul class="lab-list" id="sortableList">
+<li><span class="lab-grip">⠿</span><span class="lab-dot"></span><span>Fructe și legume</span></li>
+<li><span class="lab-grip">⠿</span><span class="lab-dot"></span><span>Produse pentru casă</span></li>
+<li><span class="lab-grip">⠿</span><span class="lab-dot"></span><span>Lucruri pentru Iosif</span></li>
+<li><span class="lab-grip">⠿</span><span class="lab-dot"></span><span>De rezolvat</span></li>
+</ul>
+<div class="lab-muted" id="sortFeedback">Ordinea se poate schimba prin tragere.</div>
+</div>
+<div class="lab-card">
+<strong>Alte tipare de listă</strong>
+<ul class="lab-list">
+<li><label style="display:flex;align-items:center;gap:10px;width:100%"><input type="checkbox"> <span>Element de bifat</span></label></li>
+<li><label style="display:flex;align-items:center;gap:10px;width:100%"><input type="checkbox" checked> <span style="text-decoration:line-through;color:#9aa5a6">Element finalizat</span></label></li>
+<li><span class="lab-dot"></span><span style="flex:1">Element cu detalii</span><span class="lab-muted">›</span></li>
+</ul>
+</div>
+</section>
+</div>
+
+<div class="lab-screen" id="screen-data">
+<section class="lab-section">
+<div class="lab-title">Vizualizare date</div>
+<p class="lab-note">Chart.js · grafice și indicatori pentru zone precum Bani, activitate sau evoluții în timp.</p>
+<div class="lab-card">
+<div class="lab-row" style="justify-content:space-between"><div><div class="lab-stat">12</div><div class="lab-stat-caption">înregistrări demonstrative</div></div><div><div class="lab-stat">4</div><div class="lab-stat-caption">categorii</div></div></div>
+<div class="lab-divider"></div>
+<canvas id="demoChart" height="210" aria-label="Grafic demonstrativ"></canvas>
+</div>
+<div class="lab-card">
+<strong>Biblioteci incluse în această probă</strong>
+<div style="margin-top:10px"><span class="lab-chip">Framework7</span><span class="lab-chip">SortableJS</span><span class="lab-chip">Chart.js</span></div>
+<p class="lab-muted" style="margin-top:10px">Toate sunt încărcate din CDN. Pagina are nevoie de conexiune la internet pentru a le încărca.</p>
+</div>
+</section>
+</div>
+</div>
+<nav class="lab-tabbar" aria-label="Secțiuni laborator">
+<button class="active" data-screen="ui"><span class="ico">▦</span>Interfață</button>
+<button data-screen="forms"><span class="ico">☷</span>Formulare</button>
+<button data-screen="lists"><span class="ico">≡</span>Liste</button>
+<button data-screen="data"><span class="ico">▥</span>Date</button>
+</nav>
+</div>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/framework7@8.3.4/framework7-bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+<script>
+(() => {
+  const app = new Framework7({root:'#app',name:'Essence Laborator',theme:'ios',colors:{primary:'#315f8c'}});
+  const $ = (s) => document.querySelector(s);
+  document.querySelectorAll('[data-screen]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-screen]').forEach(x => x.classList.toggle('active',x===btn));
+    document.querySelectorAll('.lab-screen').forEach(x => x.classList.toggle('active',x.id==='screen-'+btn.dataset.screen));
+  }));
+  $('#toastBtn').addEventListener('click',()=>app.toast.create({text:'Acțiune înregistrată',closeTimeout:1800,position:'center'}).open());
+  $('#dialogBtn').addEventListener('click',()=>app.dialog.confirm('Acesta este un dialog standard Framework7.','Essence',()=>app.toast.create({text:'Ai confirmat',closeTimeout:1400}).open()));
+  const sheet = app.sheet.create({content:`<div class="sheet-modal"><div class="page"><div class="page-content"><div class="sheet-handle"></div><h2 style="margin:0 0 8px">Foaie demonstrativă</h2><p style="color:#718185;font-size:14px">Un spațiu pentru o acțiune concentrată, fără navigare pe alt ecran.</p><div style="background:#f0f4f4;padding:14px;border-radius:14px;margin:18px 0">Conținutul foii poate include câmpuri, liste și butoane.</div><button class="button button-fill" id="closeLabSheet">Închide</button></div></div></div>`,backdrop:true,swipeToClose:'to-bottom',on:{opened(){const b=document.querySelector('#closeLabSheet');if(b)b.onclick=()=>sheet.close();}}});
+  $('#sheetBtn').addEventListener('click',()=>sheet.open());
+  document.querySelectorAll('[data-segment]').forEach(btn=>btn.addEventListener('click',()=>{
+    document.querySelectorAll('[data-segment]').forEach(x=>x.classList.toggle('button-active',x===btn));
+    $('#segmentResult').textContent='Selecție: '+btn.dataset.segment;
+  }));
+  $('#saveDemo').addEventListener('click',()=>{
+    const name=$('#demoName').value.trim(),cat=$('#demoCategory').value;
+    if(!name||!cat){$('#formFeedback').textContent='Completează denumirea și categoria.';return;}
+    $('#formFeedback').textContent='Element demonstrativ adăugat: '+name+' · '+cat+'.';
+    $('#demoName').value='';$('#demoCategory').value='';
+  });
+  $('#filterInput').addEventListener('input',e=>{
+    const q=e.target.value.toLocaleLowerCase('ro');
+    $('#filterList').querySelectorAll('li').forEach(li=>li.hidden=!li.textContent.toLocaleLowerCase('ro').includes(q));
+  });
+  if(window.Sortable){new Sortable($('#sortableList'),{animation:160,handle:'.lab-grip',onEnd(){
+    $('#sortFeedback').textContent='Ordine schimbată. Noua ordine este doar demonstrativă.';
+  }});}
+  if(window.Chart){new Chart($('#demoChart'),{type:'bar',data:{labels:['Lun','Mar','Mie','Joi','Vin','Sâm','Dum'],datasets:[{label:'Înregistrări',data:[2,4,3,5,2,6,4],borderRadius:7,backgroundColor:'#86a8c0'}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0},grid:{color:'#edf0f0'}},x:{grid:{display:false}}}}});}
+})();
+</script>
+</body>
+</html>
