@@ -59,7 +59,7 @@ export default function RecipesPage() {
 export function RecipeTile({ r, onOpen }: { r: Recipe; onOpen: () => void }) {
   const miss = r.missing.length;
   return (
-    <button onClick={onOpen} className="press text-left">
+    <button onClick={onOpen} className="press flex flex-col justify-start self-start text-left">
       <span className="tile-bg relative block aspect-square overflow-hidden rounded-2xl">
         <Plate title={r.title} ingredients={r.ingredients.map((i) => i.name)} mode="thumb" className="h-full w-full" />
       </span>
