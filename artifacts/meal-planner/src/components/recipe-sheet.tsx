@@ -91,12 +91,17 @@ export function RecipeSheet({ recipe, entry, open, onOpenChange }: { recipe: Any
       ) : !entry && (
         <Button variant="outline" size="lg" className="flex-1" onClick={() => setView("plan")}><CalendarPlus />În plan</Button>
       )}
-      <Button size="lg" className="flex-[1.4]" onClick={cook}><Play className="fill-current" />Gătește</Button>
+      <Button size="lg" className="flex-1" onClick={cook}><Play className="fill-current" />Gătește</Button>
     </div>
   );
 
   return (
     <DetailSheet open={open} onOpenChange={onOpenChange} title={r.title} footer={footer} tall
+      menu={isSaved(r) && view !== "plan" ? [
+        { label: "Editează", icon: <Pencil />, onSelect: () => k.open({ kind: "edit", recipe: r }) },
+        { label: "Marchează ca gătită", icon: <Check />, onSelect: cookedAlready },
+        { label: "Șterge rețeta", icon: <Trash2 />, onSelect: remove, destructive: true },
+      ] : undefined}
       hero={view === "read" ? <div data-recipe-top className="tile-bg aspect-[16/9] w-full"><Plate title={r.title} ingredients={r.ingredients.map((i) => i.name)} mode="wide" className="h-full w-full" /></div> : undefined}>
       {view === "plan" ? (
         <PlanPicker recipe={r} servings={servings} onDone={() => setView("read")} />
@@ -172,11 +177,9 @@ export function RecipeSheet({ recipe, entry, open, onOpenChange }: { recipe: Any
             ))}
           </div>
 
-          <div className="group-list mt-7">
-            {isSaved(r) && <button className="row text-[16px]" onClick={cookedAlready}><Check className="h-5 w-5 text-primary" />Am gătit-o deja</button>}
-            <button className="row text-[16px]" onClick={() => k.open({ kind: "edit", recipe: r })}><Pencil className="h-5 w-5 text-primary" />{isSaved(r) ? "Editează" : "Modifică înainte de salvare"}</button>
-            {isSaved(r) && <button className="row text-[16px] text-destructive" onClick={remove}><Trash2 className="h-5 w-5" />Șterge rețeta</button>}
-          </div>
+          {!isSaved(r) && (
+            <button className="surface row-press mt-7 flex min-h-12 w-full items-center justify-center gap-2 text-[16px] font-medium text-primary" onClick={() => k.open({ kind: "edit", recipe: r })}><Pencil className="h-[18px] w-[18px]" />Modifică înainte de salvare</button>
+          )}
         </div>
       )}
     </DetailSheet>
