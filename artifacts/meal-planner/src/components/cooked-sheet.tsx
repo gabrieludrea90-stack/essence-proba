@@ -1,9 +1,9 @@
 // After cooking: who ate, then the stock is updated and the sheet shows exactly what came out and what ran out.
 import { useEffect, useState } from "react";
-import { Check, Loader2, ShoppingBasket } from "lucide-react";
+import { Check, Loader2, Minus, Plus, ShoppingBasket } from "lucide-react";
 import {
   type CookedResult, type MealPlanEntry, type Recipe,
-  useListMembers, useMarkRecipeCooked, useUpdatePantryProduct, useListPantryProducts,
+  useListMembers, useMarkRecipeCooked, useUpdatePantryProduct, useListPantryProducts, useCreatePantryProduct, useAddProductLot,
 } from "@workspace/api-client-react";
 import { DetailSheet } from "@/components/detail-sheet";
 import { PeoplePicker, ChipChoice, StockStatePicker } from "@/components/choices";
@@ -62,6 +62,7 @@ export function CookedSheet({ recipe, servings, entry, open, onOpenChange }: { r
               </ul>
             </section>
           ) : <p className="px-1 text-[15px] text-muted-foreground">Masa e notată. Nimic din rețetă nu se potrivea cu ce e în Alimente.</p>}
+          <Leftovers title={recipe.title} />
           {ranOut.length > 0 && (
             <div className="surface flex gap-3 px-4 py-3.5">
               <ShoppingBasket className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
@@ -99,4 +100,49 @@ function Unmatched({ name, onSet }: { name: string; onSet: (id: number, s: "g" |
 function useKitchenProducts() {
   const { data } = useListPantryProducts({});
   return { products: data ?? [] };
+}
+
+// What is left after cooking goes into Alimente as "Mâncare gătită", counted in portions, with a short date:
+// 3 days in the fridge, 3 months in the freezer (the usual food-safety guidance for cooked food).
+function Leftovers({ title }: { title: string }) {
+  const k = useKitchen();
+  const { products } = useKitchenProducts();
+  const create = useCreatePantryProduct();
+  const addLot = useAddProductLot();
+  const [n, setN] = useState(0);
+  const [where, setWhere] = useState<"fridge" | "freezer">("fridge");
+  const [done, setDone] = useState(false);
+  const busy = create.isPending || addLot.isPending;
+  const save = async () => {
+    const expiresAt = new Date(Date.now() + (where === "fridge" ? 3 : 90) * 86400000).toISOString().slice(0, 10);
+    const loc = where === "fridge" ? "fridge_middle" : "freezer";
+    const same = products.find((p) => p.category === "leftovers" && p.name.toLowerCase() === title.toLowerCase() && p.storageLocation === loc);
+    if (same) await addLot.mutateAsync({ id: same.id, data: { quantity: n, purchasedAt: isoDay(), expiresAt, purchasePrice: null, storeName: null } });
+    else await create.mutateAsync({ data: { name: title, category: "leftovers", storageLocation: loc, unit: "porții", minStockThreshold: 0, estimatedUnitPrice: 0, babySafeMinMonths: null, allergens: [], notes: null,
+      initialLot: { quantity: n, purchasedAt: isoDay(), expiresAt } } });
+    k.refresh(); setDone(true);
+  };
+  if (done) return (
+    <div className="surface flex gap-3 px-4 py-3.5"><Check className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+      <p className="text-[15px]">{n} {n === 1 ? "porție" : "porții"} în Alimente, {where === "fridge" ? "în frigider, 3 zile" : "în congelator, 3 luni"}.</p></div>
+  );
+  return (
+    <section>
+      <h3 className="mb-2 px-1 text-[17px] font-semibold">A rămas ceva?</h3>
+      <div className="surface space-y-3 px-4 py-3.5">
+        <div className="flex items-center justify-between">
+          <span className="text-[15px]">Porții rămase</span>
+          <div className="flex items-center gap-1">
+            <button className="grid h-8 w-8 place-items-center rounded-full bg-muted disabled:opacity-40" onClick={() => setN((x) => Math.max(0, x - 1))} disabled={n <= 0} aria-label="Mai puține porții"><Minus className="h-4 w-4" /></button>
+            <span className="min-w-[40px] text-center text-[15px] tabular">{n}</span>
+            <button className="grid h-8 w-8 place-items-center rounded-full bg-muted" onClick={() => setN((x) => Math.min(20, x + 1))} aria-label="Mai multe porții"><Plus className="h-4 w-4" /></button>
+          </div>
+        </div>
+        {n > 0 && <>
+          <ChipChoice options={[["fridge", "Frigider · 3 zile"], ["freezer", "Congelator · 3 luni"]] as const} value={where} onChange={(v) => setWhere(v as "fridge" | "freezer")} />
+          <Button variant="secondary" className="w-full" onClick={save} disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : <Plus />}Pune în Alimente</Button>
+        </>}
+      </div>
+    </section>
+  );
 }

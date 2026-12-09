@@ -1,5 +1,5 @@
 // Choice rows built from the shadcn ToggleGroup with the shared "chip" style.
-import { Leaf } from "lucide-react";
+import { Check, Leaf } from "lucide-react";
 import type { HouseholdMember } from "@workspace/api-client-react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Toggle } from "@/components/ui/toggle";
@@ -11,8 +11,10 @@ export function PeoplePicker({ members, value, onChange, single, className }: {
   members: Pick<HouseholdMember, "id" | "name" | "avatarColor">[]; value: number[]; onChange: (v: number[]) => void; single?: boolean; className?: string;
 }) {
   const items = members.map((m) => (
-    <ToggleGroupItem key={m.id} value={String(m.id)} variant="chip" size="chip" aria-label={m.name}>
-      <Dot color={m.avatarColor} />{m.name}
+    // Selected: a check in place of the colour dot (Material's filter chip), so a dot that matches the fill never disappears.
+    <ToggleGroupItem key={m.id} value={String(m.id)} variant="chip" size="chip" aria-label={m.name} className="group">
+      <span className="contents group-data-[state=on]:hidden"><Dot color={m.avatarColor} /></span>
+      <Check aria-hidden className="hidden h-3.5 w-3.5 group-data-[state=on]:block" strokeWidth={3} />{m.name}
     </ToggleGroupItem>
   ));
   return single

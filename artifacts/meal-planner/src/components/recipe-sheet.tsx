@@ -216,8 +216,7 @@ function PlanPicker({ recipe, servings, onDone }: { recipe: AnyRecipe; servings:
 
   return (
     <div className="pt-2">
-      <h2 className="px-1 text-[22px] font-semibold">Când o gătiți?</h2>
-      <p className="mb-4 mt-1 px-1 text-[15px] text-muted-foreground">{recipe.title}</p>
+      <h2 className="mb-4 px-1 text-[22px] font-semibold">Când o gătiți?</h2>
       <div className="space-y-2.5">
         {days.map(({ weekStart, day }, i) => (
           <div key={weekStart + day} className="surface px-4 py-3">

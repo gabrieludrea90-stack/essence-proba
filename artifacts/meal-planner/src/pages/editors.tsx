@@ -147,7 +147,7 @@ export function AllergenPage() {
 }
 
 // ---------- Alimente ----------
-const UNITS = ["buc", "g", "kg", "ml", "l", "pachet", "borcan"];
+const UNITS = ["buc", "g", "kg", "ml", "l", "pachet", "borcan", "porții"];
 const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return isoDay(d); };
 const DEFAULT_DAYS: Record<string, number> = { produce: 7, dairy_eggs: 10, meat_fish: 3, grains_pasta: 180, pantry_staples: 365, frozen: 90, snacks_drinks: 120, baby_food: 30, condiments_spices: 365, leftovers: 3 };
 const DEFAULT_LOC: Record<string, string> = { produce: "fridge_crisper", dairy_eggs: "fridge_middle", meat_fish: "fridge_middle", frozen: "freezer", leftovers: "fridge_top" };
@@ -408,7 +408,7 @@ export function GroceryItemPage() {
           <Field label="Cât"><Input inputMode="decimal" value={f.quantity} onChange={(e) => set({ quantity: e.target.value })} /></Field>
           <Field label="Unitate"><NativeSelect value={f.unit} onChange={(e) => set({ unit: e.target.value })}>{["buc", "g", "kg", "ml", "l", "pachet", "borcan", "legătură"].map((u) => <option key={u}>{u}</option>)}</NativeSelect></Field>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-[1fr_120px] gap-3">
           <Field label="Raion"><NativeSelect value={f.category} onChange={(e) => set({ category: e.target.value })}>{CATEGORY_ORDER.map((c) => <option key={c} value={c}>{CATEGORY[c]}</option>)}</NativeSelect></Field>
           <Field label="Preț estimat"><Input inputMode="decimal" value={f.price} onChange={(e) => set({ price: e.target.value })} placeholder="lei" /></Field>
         </div>

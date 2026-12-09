@@ -11,7 +11,8 @@ const buttonVariants = cva(
       variant: {
         default:
           // @replit: no hover, and add primary border
-          'bg-primary text-primary-foreground border border-primary-border',
+          // Disabled like Material's filled button (neutral container, muted label), not a faded green.
+          'bg-primary text-primary-foreground border border-primary-border disabled:opacity-100 disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground',
         destructive:
           'bg-destructive text-destructive-foreground shadow-sm border-destructive-border',
         outline: 'border border-[hsl(var(--input))] bg-card',

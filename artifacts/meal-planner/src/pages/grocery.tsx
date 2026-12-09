@@ -126,11 +126,11 @@ export default function GroceryPage() {
         <div className="group-list" style={{ ["--sep" as string]: "60px" }}>
           <button className="row" onClick={fromPlan} disabled={toList.isPending}>
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-secondary text-secondary-foreground">{toList.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarRange className="h-4 w-4" />}</span>
-            <span className="flex-1 text-[16px]">Planul săptămânii</span>
+            <span className="min-w-0 flex-1"><span className="block text-[16px]">Planul săptămânii</span><span className="block text-[13px] text-muted-foreground">Ce lipsește pentru mesele de azi încolo</span></span>
           </button>
           <button className="row" onClick={() => k.open({ kind: "shopping" })}>
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-secondary text-secondary-foreground"><Sparkles className="h-4 w-4" /></span>
-            <span className="flex-1 text-[16px]">Sugestiile asistentului</span>
+            <span className="min-w-0 flex-1"><span className="block text-[16px]">Sugestiile asistentului</span><span className="block text-[13px] text-muted-foreground">Din plan și din ce se termină</span></span>
           </button>
         </div>
       </Section>
