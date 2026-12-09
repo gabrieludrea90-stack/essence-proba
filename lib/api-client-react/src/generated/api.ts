@@ -34,10 +34,15 @@ import type {
   AiWriteRecipeInput,
   AllergenLogInput,
   AllergenLogUpdate,
+  AutofillInput,
+  AutofillResult,
   BabyAllergenLog,
   CheckoutInput,
   CheckoutResult,
   CookNowSuggestion,
+  CookedInput,
+  CookedResult,
+  CopyWeekInput,
   DashboardSummary,
   ErrorResponse,
   GeneratePlanInput,
@@ -50,6 +55,7 @@ import type {
   HouseholdMember,
   HouseholdSettings,
   HouseholdSettingsUpdate,
+  ImportRecipeInput,
   InventoryLot,
   ListBabyAllergensParams,
   ListMealLogsParams,
@@ -65,14 +71,21 @@ import type {
   MealPlanEntry,
   MemberInput,
   MemberUpdate,
+  NextAllergenInput,
+  NextAllergenResult,
   PantryProduct,
   ParsedFoodResult,
   ProductInput,
   ProductUpdate,
+  PushEndpointInput,
+  PushStatus,
+  PushSubscribeInput,
   QuickAddInput,
   Recipe,
   RecipeDraft,
-  ShoppingSuggestionsResult
+  ShoppingSuggestionsResult,
+  ToListResult,
+  WeekInput
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -4019,6 +4032,655 @@ export const useAiShoppingSuggestions = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getAiShoppingSuggestionsMutationOptions(options), queryClient);
+    }
+
+export const getAutofillPlanUrl = () => {
+
+
+
+
+  return `/api/plan/autofill`
+}
+
+/**
+ * @summary Fill empty slots of a week from the recipe book
+ */
+export const autofillPlan = async (autofillInput: AutofillInput, options?: Parameters<typeof customFetch>[1]): Promise<AutofillResult> => {
+
+  return customFetch<AutofillResult>(getAutofillPlanUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(autofillInput)
+  }
+);}
+
+
+
+
+
+export const getAutofillPlanMutationKey = () => ['autofillPlan'] as const;
+
+export const getAutofillPlanMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof autofillPlan>>, TError,AutofillPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof autofillPlan>>, TError,AutofillPlanMutationVariables, TContext> => {
+
+const mutationKey = getAutofillPlanMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof autofillPlan>>, AutofillPlanMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  autofillPlan(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AutofillPlanMutationResult = NonNullable<Awaited<ReturnType<typeof autofillPlan>>>
+    export type AutofillPlanMutationBody = BodyType<AutofillInput>
+    export type AutofillPlanMutationError = ErrorType<unknown>
+    export type AutofillPlanMutationVariables = {data: BodyType<AutofillInput>}
+
+    /** @summary Fill empty slots of a week from the recipe book */
+export const useAutofillPlan = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof autofillPlan>>, TError,AutofillPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof autofillPlan>>,
+        TError,
+        AutofillPlanMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAutofillPlanMutationOptions(options), queryClient);
+    }
+
+export const getCopyPlanWeekUrl = () => {
+
+
+
+
+  return `/api/plan/copy-week`
+}
+
+/**
+ * @summary Copy one week's plan into another
+ */
+export const copyPlanWeek = async (copyWeekInput: CopyWeekInput, options?: Parameters<typeof customFetch>[1]): Promise<MealPlanEntry[]> => {
+
+  return customFetch<MealPlanEntry[]>(getCopyPlanWeekUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(copyWeekInput)
+  }
+);}
+
+
+
+
+
+export const getCopyPlanWeekMutationKey = () => ['copyPlanWeek'] as const;
+
+export const getCopyPlanWeekMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof copyPlanWeek>>, TError,CopyPlanWeekMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof copyPlanWeek>>, TError,CopyPlanWeekMutationVariables, TContext> => {
+
+const mutationKey = getCopyPlanWeekMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof copyPlanWeek>>, CopyPlanWeekMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  copyPlanWeek(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CopyPlanWeekMutationResult = NonNullable<Awaited<ReturnType<typeof copyPlanWeek>>>
+    export type CopyPlanWeekMutationBody = BodyType<CopyWeekInput>
+    export type CopyPlanWeekMutationError = ErrorType<unknown>
+    export type CopyPlanWeekMutationVariables = {data: BodyType<CopyWeekInput>}
+
+    /** @summary Copy one week's plan into another */
+export const useCopyPlanWeek = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof copyPlanWeek>>, TError,CopyPlanWeekMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof copyPlanWeek>>,
+        TError,
+        CopyPlanWeekMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCopyPlanWeekMutationOptions(options), queryClient);
+    }
+
+export const getPlanToListUrl = () => {
+
+
+
+
+  return `/api/plan/to-list`
+}
+
+/**
+ * @summary Put what the week's meals still need on the grocery list
+ */
+export const planToList = async (weekInput: WeekInput, options?: Parameters<typeof customFetch>[1]): Promise<ToListResult> => {
+
+  return customFetch<ToListResult>(getPlanToListUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(weekInput)
+  }
+);}
+
+
+
+
+
+export const getPlanToListMutationKey = () => ['planToList'] as const;
+
+export const getPlanToListMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof planToList>>, TError,PlanToListMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof planToList>>, TError,PlanToListMutationVariables, TContext> => {
+
+const mutationKey = getPlanToListMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof planToList>>, PlanToListMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  planToList(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PlanToListMutationResult = NonNullable<Awaited<ReturnType<typeof planToList>>>
+    export type PlanToListMutationBody = BodyType<WeekInput>
+    export type PlanToListMutationError = ErrorType<unknown>
+    export type PlanToListMutationVariables = {data: BodyType<WeekInput>}
+
+    /** @summary Put what the week's meals still need on the grocery list */
+export const usePlanToList = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof planToList>>, TError,PlanToListMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof planToList>>,
+        TError,
+        PlanToListMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPlanToListMutationOptions(options), queryClient);
+    }
+
+export const getMarkRecipeCookedUrl = (id: number,) => {
+
+
+
+
+  return `/api/recipes/${id}/cooked`
+}
+
+/**
+ * @summary Log a cooked recipe and take the ingredients out of stock
+ */
+export const markRecipeCooked = async (id: number,
+    cookedInput: CookedInput, options?: Parameters<typeof customFetch>[1]): Promise<CookedResult> => {
+
+  return customFetch<CookedResult>(getMarkRecipeCookedUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(cookedInput)
+  }
+);}
+
+
+
+
+
+export const getMarkRecipeCookedMutationKey = () => ['markRecipeCooked'] as const;
+
+export const getMarkRecipeCookedMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markRecipeCooked>>, TError,MarkRecipeCookedMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markRecipeCooked>>, TError,MarkRecipeCookedMutationVariables, TContext> => {
+
+const mutationKey = getMarkRecipeCookedMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markRecipeCooked>>, MarkRecipeCookedMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  markRecipeCooked(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkRecipeCookedMutationResult = NonNullable<Awaited<ReturnType<typeof markRecipeCooked>>>
+    export type MarkRecipeCookedMutationBody = BodyType<CookedInput>
+    export type MarkRecipeCookedMutationError = ErrorType<unknown>
+    export type MarkRecipeCookedMutationVariables = {id: number;data: BodyType<CookedInput>}
+
+    /** @summary Log a cooked recipe and take the ingredients out of stock */
+export const useMarkRecipeCooked = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markRecipeCooked>>, TError,MarkRecipeCookedMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof markRecipeCooked>>,
+        TError,
+        MarkRecipeCookedMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarkRecipeCookedMutationOptions(options), queryClient);
+    }
+
+export const getAiImportRecipeUrl = () => {
+
+
+
+
+  return `/api/ai/import-recipe`
+}
+
+/**
+ * @summary Turn a link, pasted text or a photo of a page into a recipe
+ */
+export const aiImportRecipe = async (importRecipeInput: ImportRecipeInput, options?: Parameters<typeof customFetch>[1]): Promise<RecipeDraft> => {
+
+  return customFetch<RecipeDraft>(getAiImportRecipeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(importRecipeInput)
+  }
+);}
+
+
+
+
+
+export const getAiImportRecipeMutationKey = () => ['aiImportRecipe'] as const;
+
+export const getAiImportRecipeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof aiImportRecipe>>, TError,AiImportRecipeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof aiImportRecipe>>, TError,AiImportRecipeMutationVariables, TContext> => {
+
+const mutationKey = getAiImportRecipeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof aiImportRecipe>>, AiImportRecipeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  aiImportRecipe(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AiImportRecipeMutationResult = NonNullable<Awaited<ReturnType<typeof aiImportRecipe>>>
+    export type AiImportRecipeMutationBody = BodyType<ImportRecipeInput>
+    export type AiImportRecipeMutationError = ErrorType<unknown>
+    export type AiImportRecipeMutationVariables = {data: BodyType<ImportRecipeInput>}
+
+    /** @summary Turn a link, pasted text or a photo of a page into a recipe */
+export const useAiImportRecipe = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof aiImportRecipe>>, TError,AiImportRecipeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof aiImportRecipe>>,
+        TError,
+        AiImportRecipeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAiImportRecipeMutationOptions(options), queryClient);
+    }
+
+export const getAiNextAllergenUrl = () => {
+
+
+
+
+  return `/api/ai/next-allergen`
+}
+
+/**
+ * @summary Which food to introduce next for the baby
+ */
+export const aiNextAllergen = async (nextAllergenInput: NextAllergenInput, options?: Parameters<typeof customFetch>[1]): Promise<NextAllergenResult> => {
+
+  return customFetch<NextAllergenResult>(getAiNextAllergenUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(nextAllergenInput)
+  }
+);}
+
+
+
+
+
+export const getAiNextAllergenMutationKey = () => ['aiNextAllergen'] as const;
+
+export const getAiNextAllergenMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof aiNextAllergen>>, TError,AiNextAllergenMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof aiNextAllergen>>, TError,AiNextAllergenMutationVariables, TContext> => {
+
+const mutationKey = getAiNextAllergenMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof aiNextAllergen>>, AiNextAllergenMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  aiNextAllergen(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AiNextAllergenMutationResult = NonNullable<Awaited<ReturnType<typeof aiNextAllergen>>>
+    export type AiNextAllergenMutationBody = BodyType<NextAllergenInput>
+    export type AiNextAllergenMutationError = ErrorType<unknown>
+    export type AiNextAllergenMutationVariables = {data: BodyType<NextAllergenInput>}
+
+    /** @summary Which food to introduce next for the baby */
+export const useAiNextAllergen = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof aiNextAllergen>>, TError,AiNextAllergenMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof aiNextAllergen>>,
+        TError,
+        AiNextAllergenMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAiNextAllergenMutationOptions(options), queryClient);
+    }
+
+export const getPushSubscribeUrl = () => {
+
+
+
+
+  return `/api/push/subscribe`
+}
+
+/**
+ * @summary Save this device for notifications
+ */
+export const pushSubscribe = async (pushSubscribeInput: PushSubscribeInput, options?: Parameters<typeof customFetch>[1]): Promise<PushStatus> => {
+
+  return customFetch<PushStatus>(getPushSubscribeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(pushSubscribeInput)
+  }
+);}
+
+
+
+
+
+export const getPushSubscribeMutationKey = () => ['pushSubscribe'] as const;
+
+export const getPushSubscribeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pushSubscribe>>, TError,PushSubscribeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof pushSubscribe>>, TError,PushSubscribeMutationVariables, TContext> => {
+
+const mutationKey = getPushSubscribeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pushSubscribe>>, PushSubscribeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  pushSubscribe(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PushSubscribeMutationResult = NonNullable<Awaited<ReturnType<typeof pushSubscribe>>>
+    export type PushSubscribeMutationBody = BodyType<PushSubscribeInput>
+    export type PushSubscribeMutationError = ErrorType<unknown>
+    export type PushSubscribeMutationVariables = {data: BodyType<PushSubscribeInput>}
+
+    /** @summary Save this device for notifications */
+export const usePushSubscribe = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pushSubscribe>>, TError,PushSubscribeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof pushSubscribe>>,
+        TError,
+        PushSubscribeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPushSubscribeMutationOptions(options), queryClient);
+    }
+
+export const getPushUnsubscribeUrl = () => {
+
+
+
+
+  return `/api/push/unsubscribe`
+}
+
+/**
+ * @summary Stop notifications on this device
+ */
+export const pushUnsubscribe = async (pushEndpointInput: PushEndpointInput, options?: Parameters<typeof customFetch>[1]): Promise<PushStatus> => {
+
+  return customFetch<PushStatus>(getPushUnsubscribeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(pushEndpointInput)
+  }
+);}
+
+
+
+
+
+export const getPushUnsubscribeMutationKey = () => ['pushUnsubscribe'] as const;
+
+export const getPushUnsubscribeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pushUnsubscribe>>, TError,PushUnsubscribeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof pushUnsubscribe>>, TError,PushUnsubscribeMutationVariables, TContext> => {
+
+const mutationKey = getPushUnsubscribeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pushUnsubscribe>>, PushUnsubscribeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  pushUnsubscribe(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PushUnsubscribeMutationResult = NonNullable<Awaited<ReturnType<typeof pushUnsubscribe>>>
+    export type PushUnsubscribeMutationBody = BodyType<PushEndpointInput>
+    export type PushUnsubscribeMutationError = ErrorType<unknown>
+    export type PushUnsubscribeMutationVariables = {data: BodyType<PushEndpointInput>}
+
+    /** @summary Stop notifications on this device */
+export const usePushUnsubscribe = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pushUnsubscribe>>, TError,PushUnsubscribeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof pushUnsubscribe>>,
+        TError,
+        PushUnsubscribeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPushUnsubscribeMutationOptions(options), queryClient);
+    }
+
+export const getPushTestUrl = () => {
+
+
+
+
+  return `/api/push/test`
+}
+
+/**
+ * @summary Send a test notification to this device
+ */
+export const pushTest = async (pushEndpointInput: PushEndpointInput, options?: Parameters<typeof customFetch>[1]): Promise<PushStatus> => {
+
+  return customFetch<PushStatus>(getPushTestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(pushEndpointInput)
+  }
+);}
+
+
+
+
+
+export const getPushTestMutationKey = () => ['pushTest'] as const;
+
+export const getPushTestMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pushTest>>, TError,PushTestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof pushTest>>, TError,PushTestMutationVariables, TContext> => {
+
+const mutationKey = getPushTestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pushTest>>, PushTestMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  pushTest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PushTestMutationResult = NonNullable<Awaited<ReturnType<typeof pushTest>>>
+    export type PushTestMutationBody = BodyType<PushEndpointInput>
+    export type PushTestMutationError = ErrorType<unknown>
+    export type PushTestMutationVariables = {data: BodyType<PushEndpointInput>}
+
+    /** @summary Send a test notification to this device */
+export const usePushTest = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pushTest>>, TError,PushTestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof pushTest>>,
+        TError,
+        PushTestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPushTestMutationOptions(options), queryClient);
     }
 
 export const getQuickAddFoodsUrl = () => {

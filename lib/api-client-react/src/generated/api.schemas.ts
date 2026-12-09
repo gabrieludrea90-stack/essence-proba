@@ -527,6 +527,8 @@ export interface MealPlanEntry {
   usesExpiringItems: string[];
   isBatchCook: boolean;
   isCooked: boolean;
+  /** @nullable */
+  recipeId?: number | null;
 }
 
 export type MealEntryInputDayOfWeek = typeof MealEntryInputDayOfWeek[keyof typeof MealEntryInputDayOfWeek];
@@ -571,6 +573,8 @@ export interface MealEntryInput {
   babyAdaptation?: string | null;
   babySafetyWarnings?: string[];
   isBatchCook?: boolean;
+  /** @nullable */
+  recipeId?: number | null;
 }
 
 export type MealEntryUpdateDayOfWeek = typeof MealEntryUpdateDayOfWeek[keyof typeof MealEntryUpdateDayOfWeek];
@@ -614,6 +618,8 @@ export interface MealEntryUpdate {
   isBatchCook?: boolean;
   isCooked?: boolean;
   deductFromPantry?: boolean;
+  /** @nullable */
+  recipeId?: number | null;
 }
 
 export interface GeneratePlanInput {
@@ -1063,14 +1069,126 @@ export interface ParsedFood {
   storageLocation: ParsedFoodStorageLocation;
   /** @nullable */
   expiresInDays: number | null;
+  /** @nullable */
+  price?: number | null;
 }
 
 export interface ParsedFoodResult {
   items: ParsedFood[];
+  /** @nullable */
+  storeName?: string | null;
+}
+
+export type AutofillInputMealTypesItem = typeof AutofillInputMealTypesItem[keyof typeof AutofillInputMealTypesItem];
+
+
+export const AutofillInputMealTypesItem = {
+  breakfast: 'breakfast',
+  lunch: 'lunch',
+  dinner: 'dinner',
+} as const;
+
+export interface AutofillInput {
+  weekStart: string;
+  mealTypes?: AutofillInputMealTypesItem[];
+  fromToday?: boolean;
+  allowNew?: boolean;
+}
+
+export interface AutofillResult {
+  entries: MealPlanEntry[];
+  aiUsed: boolean;
+  newRecipes: number;
+}
+
+export interface CopyWeekInput {
+  fromWeek: string;
+  toWeek: string;
+}
+
+export interface WeekInput {
+  weekStart: string;
+}
+
+export interface ToListResult {
+  added: string[];
+}
+
+export type CookedInputMealType = typeof CookedInputMealType[keyof typeof CookedInputMealType];
+
+
+export const CookedInputMealType = {
+  breakfast: 'breakfast',
+  lunch: 'lunch',
+  dinner: 'dinner',
+  snack: 'snack',
+} as const;
+
+export interface CookedInput {
+  servings?: number;
+  memberIds: number[];
+  mealType: CookedInputMealType;
+  date?: string;
+  time?: string;
+  /** @nullable */
+  entryId?: number | null;
+}
+
+export interface DeductedItem {
+  productId: number;
+  name: string;
+  amount: number;
+  unit: string;
+  left: number;
+}
+
+export interface CookedResult {
+  deducted: DeductedItem[];
+  unmatched: string[];
+  products: PantryProduct[];
+}
+
+export interface ImportRecipeInput {
+  url?: string;
+  text?: string;
+  imageBase64?: string;
+  imageType?: string;
+}
+
+export interface NextAllergenInput {
+  memberId: number;
+}
+
+export interface AllergenSuggestion {
+  allergen: string;
+  how: string;
+}
+
+export interface NextAllergenResult {
+  suggestions: AllergenSuggestion[];
+}
+
+export interface PushSubscribeInput {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  hour?: number;
+  memberName?: string;
+}
+
+export interface PushEndpointInput {
+  endpoint: string;
+}
+
+export interface PushStatus {
+  enabled: boolean;
+  sent?: boolean;
 }
 
 export interface QuickAddInput {
   items: ParsedFood[];
+  /** @nullable */
+  storeName?: string | null;
 }
 
 export type ShoppingSuggestionCategory = typeof ShoppingSuggestionCategory[keyof typeof ShoppingSuggestionCategory];

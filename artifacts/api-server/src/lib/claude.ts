@@ -16,7 +16,7 @@ export function claudeAvailable(): boolean {
 export async function claudeJson<T>(system: string, parts: Part[], maxTokens = 4096): Promise<T | null> {
   const key = env("ANTHROPIC_API_KEY");
   if (!key) return null;
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
+  const r = await fetch((env("PANTRYWISE_CLAUDE_URL") || "https://api.anthropic.com/v1/messages"), {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({

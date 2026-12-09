@@ -13,13 +13,13 @@ const toggleVariants = cva(
           'border border-input bg-transparent shadow-sm hover:bg-accent hover:text-accent-foreground',
         // Fine pill choice used across the app (people, filters, fasting, stock state).
         chip:
-          'rounded-full border border-border bg-card text-foreground hover:bg-muted data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground',
+          'rounded-full bg-card text-foreground ring-1 ring-inset ring-[hsl(var(--input))] hover:bg-card data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:ring-primary',
       },
       size: {
         default: 'h-9 px-2 min-w-9',
         sm: 'h-8 px-1.5 min-w-8',
         lg: 'h-10 px-2.5 min-w-10',
-        chip: 'h-8 px-3 text-[13px] [&_svg]:size-3.5',
+        chip: 'h-9 px-3.5 text-[14px] [&_svg]:size-4',
       },
     },
     defaultVariants: {

@@ -37,28 +37,12 @@ function toError(value: unknown): Error {
 
 function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50 p-6">
-      <div className="max-w-lg w-full text-center">
-        <h1 className="text-xl font-semibold text-gray-900">
-          Something went wrong
-        </h1>
-        <p className="mt-2 text-sm text-gray-600">
-          This part of the app hit an error. The rest of the app is still
-          running.
-        </p>
-        {/* Dev only: messages can carry API responses and other internals. */}
-        {import.meta.env.DEV ? (
-          <pre className="mt-4 overflow-x-auto rounded bg-gray-100 p-3 text-left text-xs text-gray-800">
-            {error.message || String(error)}
-          </pre>
-        ) : null}
-        <button
-          type="button"
-          onClick={resetError}
-          className="mt-4 rounded bg-gray-900 px-4 py-2 text-sm text-white hover:bg-gray-700"
-        >
-          Try again
-        </button>
+    <div className="flex min-h-[60vh] w-full items-center justify-center p-6">
+      <div className="w-full max-w-sm text-center">
+        <h1 className="text-[22px] font-semibold">Ecranul nu s-a putut deschide</h1>
+        <p className="mt-2 text-[15px] text-muted-foreground">Datele sunt în siguranță. Încearcă din nou; dacă se repetă, închide aplicația și deschide-o iar.</p>
+        {import.meta.env.DEV ? <pre className="mt-4 overflow-x-auto rounded-lg bg-muted p-3 text-left text-xs">{error.message || String(error)}</pre> : null}
+        <button type="button" onClick={resetError} className="mt-5 h-11 rounded-xl bg-primary px-5 text-[15px] font-semibold text-primary-foreground">Încearcă din nou</button>
       </div>
     </div>
   );

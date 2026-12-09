@@ -16,4 +16,6 @@ export interface ParsedFood {
   storageLocation: ParsedFoodStorageLocation;
   /** @nullable */
   expiresInDays: number | null;
+  /** @nullable */
+  price?: number | null;
 }

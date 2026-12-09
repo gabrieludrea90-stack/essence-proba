@@ -35,10 +35,15 @@ export function ChipChoice<T extends string>({ options, value, onChange, classNa
 }
 
 const STATES = [["g", "În stoc", "hsl(var(--ok))"], ["y", "Pe terminate", "hsl(var(--warn))"], ["r", "Terminat", "hsl(var(--destructive))"]] as const;
+/** Segmented control, as in iOS: three states side by side, the chosen one raised. */
 export function StockStatePicker({ value, onChange }: { value: "g" | "y" | "r"; onChange: (v: "g" | "y" | "r") => void }) {
   return (
-    <ToggleGroup type="single" value={value} onValueChange={(v) => v && onChange(v as "g")} className="grid grid-cols-3 gap-1.5">
-      {STATES.map(([k, l, c]) => <ToggleGroupItem key={k} value={k} variant="chip" size="chip" className="h-9"><Dot color={c} />{l}</ToggleGroupItem>)}
+    <ToggleGroup type="single" value={value} onValueChange={(v) => v && onChange(v as "g")} className="grid grid-cols-3 gap-0.5 rounded-xl bg-muted p-[3px]">
+      {STATES.map(([k, l, c]) => (
+        <ToggleGroupItem key={k} value={k} className="h-9 gap-1.5 whitespace-nowrap rounded-[9px] px-1 text-[14px] font-medium text-muted-foreground hover:bg-transparent data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-[0_1px_3px_rgba(0,0,0,.12)]">
+          <Dot color={c} />{l}
+        </ToggleGroupItem>
+      ))}
     </ToggleGroup>
   );
 }

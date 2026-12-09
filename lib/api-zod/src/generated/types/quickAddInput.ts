@@ -9,4 +9,6 @@ import type { ParsedFood } from './parsedFood';
 
 export interface QuickAddInput {
   items: ParsedFood[];
+  /** @nullable */
+  storeName?: string | null;
 }

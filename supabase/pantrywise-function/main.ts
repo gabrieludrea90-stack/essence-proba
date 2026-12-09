@@ -1,6 +1,7 @@
 import router from "../pw-src/artifacts/api-server/src/routes/index.ts";
 import type { Route } from "./express-shim.ts";
 import { client } from "./db.ts";
+import { sendDaily, secret as appSecret } from "../pw-src/artifacts/api-server/src/routes/push.ts";
 
 // verify_jwt already checked the signature; here we only let in members of the household (public.membri).
 const members = new Map<string, number>();
@@ -27,6 +28,12 @@ Deno.serve(async (request: Request) => {
     // Health check, open to any valid key: proves the function boots and reaches the database.
     const [{ n }] = await client`select count(*)::int as n from pantrywise.household_settings`;
     return new Response(JSON.stringify({ status: "ok", settingsRows: n }), { headers: { ...cors, "content-type": "application/json" } });
+  }
+  if (new URL(request.url).pathname.endsWith("/api/push/daily")) {
+    // Hourly call from the database scheduler, with its own secret instead of a member's session.
+    const secret = await appSecret("CRON_SECRET");
+    if (!secret || request.headers.get("x-cron-secret") !== secret) return new Response("forbidden", { status: 403, headers: cors });
+    return new Response(JSON.stringify(await sendDaily()), { headers: { ...cors, "content-type": "application/json" } });
   }
   if (!(await isMember(request.headers.get("authorization")))) {
     return new Response(JSON.stringify({ error: "Not a member of this kitchen" }), { status: 403, headers: { ...cors, "content-type": "application/json" } });

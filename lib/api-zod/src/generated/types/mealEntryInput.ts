@@ -27,4 +27,6 @@ export interface MealEntryInput {
   babyAdaptation?: string | null;
   babySafetyWarnings?: string[];
   isBatchCook?: boolean;
+  /** @nullable */
+  recipeId?: number | null;
 }

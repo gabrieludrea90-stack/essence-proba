@@ -1,201 +1,181 @@
-// The recipe sheet: one place to read a dish, adapt it with AI, plan it, shop for it and say it was cooked.
-import { useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { Check, Clock, Loader2, ShoppingBasket, Sparkles, Trash2, Users, CalendarPlus, Leaf, Baby } from "lucide-react";
+// A recipe: what it needs and what is at home, the steps, the baby's version. From here: cook, plan, shop, adapt.
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { useLocation } from "wouter";
+import { CalendarPlus, Check, Loader2, Minus, Pencil, Play, Plus, ShoppingBasket, Sparkles, Trash2, Baby, CalendarClock } from "lucide-react";
 import {
-  type Recipe, type RecipeDraft, type PantryProduct,
-  useListPantryProducts, useListMembers, useCreateGroceryItem, useCreateMealLog, useCreateRecipe, useDeleteRecipe,
-  useAiAdaptRecipe, useCreateMealEntry, useUpdatePantryProduct,
-  getListRecipesQueryKey, getListGroceryItemsQueryKey, getListMealLogsQueryKey, getListMealPlanQueryKey, getListPantryProductsQueryKey,
+  type MealPlanEntry, type Recipe, type RecipeDraft,
+  useListPantryProducts, useListMembers, useCreateGroceryItem, useCreateRecipe, useDeleteRecipe, useAiAdaptRecipe,
+  useCreateMealEntry, useDeleteMealEntry, useListMealPlan, useListGroceryItems,
 } from "@workspace/api-client-react";
 import { DetailSheet } from "@/components/detail-sheet";
-import { DishImage } from "@/lib/plate";
-import { aiErrorText, guessCategory, isoDay, matchProduct, mealNow, nowTime, MEAL_RO } from "@/lib/kitchen";
-import { DAYS, currentWeekStart, todayKey, useInvalidate } from "@/lib/kit";
+import { Plate } from "@/lib/plate";
+import { aiErrorText, guessCategory, isoForDay, matchProduct, norm, parseLine, scaleQuantity, todayDay, weekStartOf, addWeeks } from "@/lib/kitchen";
+import { DAYS, DAY_NAME, MEAL, MEALS, type Day, type Meal, dayWord, dateLong } from "@/lib/ro";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { StockStatePicker } from "@/components/choices";
+import { useKitchen, isSaved, type AnyRecipe } from "@/components/kitchen";
 import { cn } from "@/lib/utils";
 
-const ADAPT = ["Pentru Iosif", "De post", "Cu ce am în casă", "Mai rapid", "Pentru 6 persoane"];
-const DAY_RO: Record<string, string> = { monday: "Luni", tuesday: "Marți", wednesday: "Miercuri", thursday: "Joi", friday: "Vineri", saturday: "Sâmbătă", sunday: "Duminică" };
+const ADAPT = ["Pentru Iosif", "De post", "Cu ce avem acasă", "Mai rapidă", "Pentru 6 persoane"];
+const draftOf = (r: AnyRecipe): RecipeDraft => {
+  const { id: _i, haveCount: _h, missing: _m, ...d } = r as Recipe;
+  return d as RecipeDraft;
+};
 
-type AnyRecipe = Recipe | RecipeDraft;
-const isSaved = (r: AnyRecipe): r is Recipe => typeof (r as Recipe).id === "number";
-
-export function RecipeSheet({ recipe, open, onOpenChange, eaters }: {
-  recipe: AnyRecipe | null; open: boolean; onOpenChange: (o: boolean) => void; eaters?: number[];
-}) {
-  const [shown, setShown] = useState<AnyRecipe | null>(recipe);
-  const [mode, setMode] = useState<"read" | "plan" | "cooked">("read");
-  const [note, setNote] = useState("");
-  useEffect(() => { if (open) { setShown(recipe); setMode("read"); setNote(""); } }, [open, recipe]);
-
-  const qc = useQueryClient();
-  const invalidate = useInvalidate();
-  const { data: products } = useListPantryProducts({});
-  const { data: members } = useListMembers();
-  const addGrocery = useCreateGroceryItem();
-  const createLog = useCreateMealLog();
-  const saveRecipe = useCreateRecipe();
-  const delRecipe = useDeleteRecipe();
-  const adapt = useAiAdaptRecipe();
-  const plan = useCreateMealEntry();
-  const updateProduct = useUpdatePantryProduct();
+export function RecipeSheet({ recipe, entry, open, onOpenChange }: { recipe: AnyRecipe; entry?: MealPlanEntry; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const k = useKitchen();
+  const [, go] = useLocation();
+  const [r, setR] = useState<AnyRecipe>(recipe);
+  const [servings, setServings] = useState(recipe.servings);
+  const [view, setView] = useState<"read" | "plan">("read");
   const [busy, setBusy] = useState("");
+  useEffect(() => { if (open) { setR(recipe); setServings(recipe.servings); setView("read"); } }, [open, recipe]);
 
-  if (!shown) return null;
-  const r = shown;
-  const missing = r.ingredients.filter((i) => !matchProduct(i.name, products));
-  const used = r.ingredients.map((i) => matchProduct(i.name, products)).filter((p): p is PantryProduct => !!p);
-  const who = (eaters?.length ? eaters : (members ?? []).map((m) => m.id));
+  const { data: products } = useListPantryProducts({});
+  const { data: list } = useListGroceryItems();
+  const addGrocery = useCreateGroceryItem();
+  const save = useCreateRecipe();
+  const del = useDeleteRecipe();
+  const adapt = useAiAdaptRecipe();
+  const delEntry = useDeleteMealEntry();
+
+  const factor = servings / Math.max(1, r.servings);
+  const rows = useMemo(() => r.ingredients.map((i) => ({ ...i, have: !!matchProduct(i.name, products), listed: (list ?? []).some((g) => norm(g.name) === norm(i.name)) })), [r, products, list]);
+  const missing = rows.filter((i) => !i.have && !i.listed);
+  const haveCount = rows.filter((i) => i.have).length;
 
   const addMissing = async () => {
-    setBusy("missing");
-    for (const i of missing) await addGrocery.mutateAsync({ data: { name: i.name, category: guessCategory(i.name), quantity: 1, unit: "buc" } });
-    invalidate(getListGroceryItemsQueryKey());
-    setBusy(""); setNote(`Am pus pe listă: ${missing.map((m) => m.name).join(", ")}.`);
+    setBusy("list");
+    for (const i of missing) {
+      const q = parseLine(`${scaleQuantity(i.quantity, factor)} ${i.name}`);
+      await addGrocery.mutateAsync({ data: { name: i.name, category: guessCategory(i.name) as "produce", quantity: q.name === i.name ? q.quantity : 1, unit: q.name === i.name ? q.unit : "buc" } });
+    }
+    k.refresh(); setBusy("");
+    toast(`Pe listă: ${missing.map((m) => m.name).join(", ")}`);
   };
-  const cooked = async () => {
-    setBusy("cook");
-    const recipeId = isSaved(r) ? r.id : null;
-    for (const memberId of who) await createLog.mutateAsync({ data: { date: isoDay(), memberId, title: r.title, mealType: mealNow(), time: nowTime(), recipeId } });
-    invalidate(getListMealLogsQueryKey({ date: isoDay() }));
-    setBusy(""); setMode(used.length ? "cooked" : "read"); if (!used.length) setNote("Notat în jurnal.");
-  };
-  const save = async () => {
+  const saveDraft = async () => {
     setBusy("save");
-    const { haveCount: _h, missing: _m, id: _i, ...draft } = r as Recipe;
-    const saved = await saveRecipe.mutateAsync({ data: draft as RecipeDraft });
-    qc.invalidateQueries({ queryKey: getListRecipesQueryKey() });
-    setShown(saved); setBusy(""); setNote("Salvată în rețete.");
+    try { const saved = await save.mutateAsync({ data: draftOf(r) }); setR(saved); k.refresh(); toast("Salvată în Rețete"); } finally { setBusy(""); }
   };
   const remove = async () => {
     if (!isSaved(r)) return;
-    await delRecipe.mutateAsync({ id: r.id });
-    qc.invalidateQueries({ queryKey: getListRecipesQueryKey() });
-    onOpenChange(false);
+    const copy = draftOf(r);
+    await del.mutateAsync({ id: r.id });
+    k.refresh(); onOpenChange(false);
+    toast(`Ștearsă: ${r.title}`, { action: { label: "Anulează", onClick: async () => { await save.mutateAsync({ data: copy }); k.refresh(); } } });
   };
   const runAdapt = async (how: string) => {
-    setBusy("adapt:" + how); setNote("");
+    setBusy("adapt:" + how);
     try {
-      const { haveCount: _h, missing: _m, id: _i, ...draft } = r as Recipe;
-      const next = await adapt.mutateAsync({ data: { recipe: draft as RecipeDraft, how } });
-      setShown(next);
-      document.querySelector("[data-recipe-top]")?.scrollIntoView({ behavior: "smooth" });
-    } catch (e) { setNote(aiErrorText(e)); }
+      const next = await adapt.mutateAsync({ data: { recipe: draftOf(r), how } });
+      setR(next); setServings(next.servings);
+      document.querySelector("[data-recipe-top]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (e) { toast(aiErrorText(e)); }
     setBusy("");
   };
-  const toPlan = async (day: string, mealType: "breakfast" | "lunch" | "dinner") => {
-    setBusy("plan");
-    await plan.mutateAsync({ data: {
-      weekStart: currentWeekStart(), dayOfWeek: day as "monday", mealType, title: r.title, description: r.description, prepMinutes: r.prepMinutes, servings: r.servings,
-      ingredients: r.ingredients.map((i) => ({ name: i.name, quantity: 1, unit: i.quantity || "buc", category: guessCategory(i.name), inPantry: !!matchProduct(i.name, products) })),
-      memberIds: who, babyAdaptation: r.babyNote || null, tags: [r.isFasting ? "De post" : "", r.forBaby ? "Și pentru copil" : ""].filter(Boolean),
-    } });
-    invalidate(getListMealPlanQueryKey({ weekStart: currentWeekStart() }));
-    setBusy(""); setMode("read"); setNote(`Pus în plan: ${DAY_RO[day]}, ${MEAL_RO[mealType].toLowerCase()}.`);
+  const unplan = async () => {
+    if (!entry) return;
+    await delEntry.mutateAsync({ id: entry.id });
+    k.refresh(); onOpenChange(false);
+    toast(`Scoasă din plan: ${entry.title}`);
   };
-  const setState = async (p: PantryProduct, s: "g" | "y" | "r") => {
-    await updateProduct.mutateAsync({ id: p.id, data: { stockState: s } });
-    qc.invalidateQueries({ queryKey: getListPantryProductsQueryKey() });
-    if (s === "r") invalidate(getListGroceryItemsQueryKey());
-  };
+  const cook = () => k.open({ kind: "cook", recipe: r, servings, entry });
+  const cookedAlready = () => { if (isSaved(r)) k.open({ kind: "cooked", recipe: r, servings, entry }); };
 
-  const today = todayKey();
-  const days = DAYS.slice(DAYS.indexOf(today));
+  const footer = view === "plan" ? undefined : (
+    <div className="flex gap-2.5">
+      {!isSaved(r) ? (
+        <Button variant="outline" size="lg" className="flex-1" onClick={saveDraft} disabled={busy === "save"}>
+          {busy === "save" ? <Loader2 className="animate-spin" /> : <Check />}Salvează
+        </Button>
+      ) : !entry && (
+        <Button variant="outline" size="lg" className="flex-1" onClick={() => setView("plan")}><CalendarPlus />În plan</Button>
+      )}
+      <Button size="lg" className="flex-[1.4]" onClick={cook}><Play className="fill-current" />Gătește</Button>
+    </div>
+  );
 
   return (
-    <DetailSheet open={open} onOpenChange={onOpenChange} title={r.title}
-      hero={<div data-recipe-top className="aspect-[16/9]"><DishImage title={r.title} ingredients={r.ingredients.map((i) => i.name)} mode="wide" className="h-full w-full" /></div>}
-      footer={mode === "read" ? (
-        <div className="flex gap-2">
-          {missing.length > 0 && <Button variant="outline" className="h-12 flex-1 rounded-xl" onClick={addMissing} disabled={busy === "missing"}>
-            {busy === "missing" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingBasket className="h-4 w-4" />}Lipsesc {missing.length}</Button>}
-          <Button className="h-12 flex-[1.4] rounded-xl text-base" onClick={cooked} disabled={busy === "cook"}>
-            {busy === "cook" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Am gătit asta</Button>
-        </div>
-      ) : undefined}>
-      {mode === "plan" ? (
-        <div>
-          <h2 className="text-2xl font-semibold">Pune în plan</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{r.title}</p>
-          <div className="mt-4 space-y-2">
-            {days.map((d) => (
-              <div key={d} className="ticket px-3.5 py-3">
-                <div className="mb-2 font-semibold">{DAY_RO[d]}{d === today && <span className="ml-2 text-xs font-medium text-primary">azi</span>}</div>
-                <div className="grid grid-cols-3 gap-2">
-                  {(["breakfast", "lunch", "dinner"] as const).map((m) => (
-                    <Button key={m} variant="outline" size="sm" className="h-10 rounded-lg" onClick={() => toPlan(d, m)} disabled={busy === "plan"}>{MEAL_RO[m]}</Button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-          <Button variant="ghost" className="mt-3 w-full" onClick={() => setMode("read")}>Înapoi la rețetă</Button>
-        </div>
-      ) : mode === "cooked" ? (
-        <div>
-          <h2 className="text-2xl font-semibold">Notat în jurnal</h2>
-          <p className="mt-1 text-[15px] text-muted-foreground">S-a terminat ceva? Ce pui pe roșu intră singur pe lista de cumpărături.</p>
-          <div className="mt-4 space-y-3">
-            {used.map((p) => <StateRow key={p.id} product={p} onSet={(s) => setState(p, s)} />)}
-          </div>
-          <Button className="mt-5 h-12 w-full rounded-xl" onClick={() => onOpenChange(false)}>Gata</Button>
-        </div>
+    <DetailSheet open={open} onOpenChange={onOpenChange} title={r.title} footer={footer} tall
+      hero={view === "read" ? <div data-recipe-top className="tile-bg aspect-[16/9] w-full"><Plate title={r.title} ingredients={r.ingredients.map((i) => i.name)} mode="wide" className="h-full w-full" /></div> : undefined}>
+      {view === "plan" ? (
+        <PlanPicker recipe={r} servings={servings} onDone={() => setView("read")} />
       ) : (
-        <div>
-          <h2 className="text-[1.7rem] font-semibold leading-tight">{r.title}</h2>
-          {r.description && <p className="mt-1.5 text-[15px] text-muted-foreground">{r.description}</p>}
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            <Badge variant="secondary" className="gap-1 font-medium"><Clock className="h-3 w-3" />{r.prepMinutes} min</Badge>
-            <Badge variant="secondary" className="gap-1 font-medium"><Users className="h-3 w-3" />{r.servings} porții</Badge>
-            {r.isFasting && <Badge variant="secondary" className="gap-1 font-medium"><Leaf className="h-3 w-3" />De post</Badge>}
-            {r.forBaby && <Badge variant="secondary" className="gap-1 font-medium"><Baby className="h-3 w-3" />Și pentru Iosif</Badge>}
-            {r.source === "ai" && <Badge variant="outline" className="gap-1 font-medium"><Sparkles className="h-3 w-3" />Creată cu AI</Badge>}
-          </div>
-          {note && <p className="mt-3 rounded-xl bg-secondary px-3.5 py-2.5 text-sm" role="status">{note}</p>}
+        <div className="pt-4">
+          <h2 className="text-[26px] font-semibold leading-tight">{r.title}</h2>
+          {r.description && <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{r.description}</p>}
+          <p className="mt-2 text-[14px] text-muted-foreground">
+            {[`${r.prepMinutes} min`, r.isFasting && "de post", r.forBaby && "bună și pentru Iosif", r.source === "ai" && "scrisă de asistent"].filter(Boolean).join(" · ")}
+          </p>
 
-          <h3 className="mt-6 text-lg font-semibold">Ingrediente <span className="text-sm font-normal text-muted-foreground">· ai {r.ingredients.length - missing.length} din {r.ingredients.length}</span></h3>
-          <ul className="ticket mt-2 divide-y divide-border overflow-hidden">
-            {r.ingredients.map((i) => {
-              const p = matchProduct(i.name, products);
-              return (
-                <li key={i.name} className="flex items-center gap-3 px-3.5 py-3">
-                  <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", p ? "bg-[hsl(var(--ok))]" : "ring-2 ring-inset ring-destructive")} />
-                  <span className="min-w-0 flex-1">{i.name}{i.quantity && <span className="text-muted-foreground"> · {i.quantity}</span>}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{p ? "în casă" : "lipsește"}</span>
-                </li>
-              );
-            })}
+          {entry && (
+            <div className="surface mt-4 flex items-center gap-3 px-4 py-3">
+              <CalendarClock className="h-5 w-5 shrink-0 text-primary" />
+              <div className="min-w-0 flex-1 text-[15px]"><span className="font-medium">În plan:</span> {dayWord(isoForDay(entry.weekStart, entry.dayOfWeek as Day))}, {MEAL[entry.mealType].toLowerCase()}{entry.isCooked && " · gătită"}</div>
+              <button className="text-[15px] font-medium text-primary" onClick={() => { onOpenChange(false); go(`/plan?schimba=${entry.id}`); }}>Schimbă</button>
+              <button className="text-[15px] font-medium text-destructive" onClick={unplan}>Scoate</button>
+            </div>
+          )}
+
+          <div className="mt-6 flex items-center justify-between px-1">
+            <h3 className="text-[20px] font-semibold">Ingrediente</h3>
+            <div className="flex items-center gap-1" aria-label="Porții">
+              <button className="grid h-8 w-8 place-items-center rounded-full bg-muted disabled:opacity-40" onClick={() => setServings((s) => Math.max(1, s - 1))} disabled={servings <= 1} aria-label="Mai puține porții"><Minus className="h-4 w-4" /></button>
+              <span className="min-w-[72px] text-center text-[15px] tabular">{servings} {servings === 1 ? "porție" : "porții"}</span>
+              <button className="grid h-8 w-8 place-items-center rounded-full bg-muted" onClick={() => setServings((s) => Math.min(20, s + 1))} aria-label="Mai multe porții"><Plus className="h-4 w-4" /></button>
+            </div>
+          </div>
+          <p className="mb-2 mt-0.5 px-1 text-[13px] text-muted-foreground">Acasă: {haveCount} din {rows.length}</p>
+          <ul className="group-list" style={{ ["--sep" as string]: "48px" }}>
+            {rows.map((i) => (
+              <li key={i.name} className="row min-h-[48px] py-2.5">
+                <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-full", i.have ? "bg-[hsl(var(--ok))] text-white" : "ring-[1.5px] ring-inset ring-[hsl(var(--border))]")}>
+                  {i.have && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                </span>
+                <span className="min-w-0 flex-1 text-[15px]">{i.name}{!i.have && i.listed && <span className="text-muted-foreground"> · pe listă</span>}</span>
+                <span className="shrink-0 text-[15px] tabular text-muted-foreground">{scaleQuantity(i.quantity, factor)}</span>
+              </li>
+            ))}
           </ul>
+          {missing.length > 0 && (
+            <Button variant="outline" className="mt-3 w-full" onClick={addMissing} disabled={busy === "list"}>
+              {busy === "list" ? <Loader2 className="animate-spin" /> : <ShoppingBasket />}Pune pe listă ce lipsește ({missing.length})
+            </Button>
+          )}
 
           {r.steps.length > 0 && <>
-            <h3 className="mt-6 text-lg font-semibold">Pași</h3>
-            <ol className="mt-2 space-y-3">
+            <h3 className="mb-3 mt-7 px-1 text-[20px] font-semibold">Pași</h3>
+            <ol className="space-y-4 px-1">
               {r.steps.map((s, n) => (
-                <li key={n} className="flex gap-3 text-[15px] leading-relaxed">
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold">{n + 1}</span><span className="pt-0.5">{s}</span>
+                <li key={n} className="flex gap-3.5 text-[16px] leading-relaxed">
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-secondary text-[14px] font-semibold text-secondary-foreground tabular">{n + 1}</span>
+                  <span className="pt-0.5">{s}</span>
                 </li>
               ))}
             </ol>
           </>}
-          {r.babyNote && <p className="mt-4 rounded-xl bg-[hsl(var(--honey)/0.14)] px-3.5 py-3 text-[15px]"><b>Pentru Iosif:</b> {r.babyNote}</p>}
 
-          <div className="mt-6 grid grid-cols-2 gap-2">
-            <Button variant="secondary" className="h-11 rounded-xl" onClick={() => setMode("plan")}><CalendarPlus className="h-4 w-4" />Pune în plan</Button>
-            {!isSaved(r) ? <Button variant="secondary" className="h-11 rounded-xl" onClick={save} disabled={busy === "save"}>Salvează în rețete</Button>
-              : r.source === "ai" ? <Button variant="ghost" className="h-11 rounded-xl text-destructive" onClick={remove}><Trash2 className="h-4 w-4" />Șterge rețeta</Button> : <span />}
+          {r.babyNote && (
+            <div className="mt-6 flex gap-3 rounded-2xl bg-[hsl(var(--warn)/0.12)] px-4 py-3.5">
+              <Baby className="mt-0.5 h-5 w-5 shrink-0 text-[hsl(var(--warn))]" />
+              <p className="text-[15px] leading-relaxed"><span className="font-semibold">Pentru Iosif.</span> {r.babyNote}</p>
+            </div>
+          )}
+
+          <h3 className="mb-2.5 mt-7 flex items-center gap-2 px-1 text-[20px] font-semibold"><Sparkles className="h-[18px] w-[18px] text-primary" />Adaptează</h3>
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none">
+            {ADAPT.map((a) => (
+              <button key={a} onClick={() => runAdapt(a)} disabled={!!busy}
+                className="press inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-card px-3.5 text-[14px] font-medium ring-1 ring-inset ring-[hsl(var(--input))] disabled:opacity-50">
+                {busy === "adapt:" + a && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{a}
+              </button>
+            ))}
           </div>
 
-          <div className="mt-6 rounded-2xl border border-[hsl(var(--honey)/0.35)] bg-gradient-to-br from-[hsl(var(--honey)/0.12)] to-[hsl(var(--primary)/0.08)] p-4">
-            <div className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-[hsl(var(--honey))]" />Adaptează cu AI</div>
-            <ToggleGroup type="single" value={busy.startsWith("adapt:") ? busy.slice(6) : ""} onValueChange={(v) => v && runAdapt(v)} disabled={!!busy} className="mt-3 flex-wrap justify-start gap-1.5">
-              {ADAPT.map((a) => (
-                <ToggleGroupItem key={a} value={a} variant="chip" size="chip">{busy === "adapt:" + a && <Loader2 className="animate-spin" />}{a}</ToggleGroupItem>
-              ))}
-            </ToggleGroup>
+          <div className="group-list mt-7">
+            {isSaved(r) && <button className="row text-[16px]" onClick={cookedAlready}><Check className="h-5 w-5 text-primary" />Am gătit-o deja</button>}
+            <button className="row text-[16px]" onClick={() => k.open({ kind: "edit", recipe: r })}><Pencil className="h-5 w-5 text-primary" />{isSaved(r) ? "Editează" : "Modifică înainte de salvare"}</button>
+            {isSaved(r) && <button className="row text-[16px] text-destructive" onClick={remove}><Trash2 className="h-5 w-5" />Șterge rețeta</button>}
           </div>
         </div>
       )}
@@ -203,12 +183,58 @@ export function RecipeSheet({ recipe, open, onOpenChange, eaters }: {
   );
 }
 
-export function StateRow({ product, onSet }: { product: PantryProduct; onSet: (s: "g" | "y" | "r") => void }) {
-  const [s, setS] = useState(product.stockState);
+/** Choose a day and a meal for the recipe; a taken slot shows what is there and gets replaced. */
+function PlanPicker({ recipe, servings, onDone }: { recipe: AnyRecipe; servings: number; onDone: () => void }) {
+  const k = useKitchen();
+  const week = weekStartOf();
+  const next = addWeeks(week, 1);
+  const { data: a } = useListMealPlan({ weekStart: week });
+  const { data: b } = useListMealPlan({ weekStart: next });
+  const { data: members } = useListMembers();
+  const create = useCreateMealEntry();
+  const del = useDeleteMealEntry();
+  const [busy, setBusy] = useState(false);
+  const today = DAYS.indexOf(todayDay());
+  const days = Array.from({ length: 7 }, (_, i) => { const idx = today + i; return { weekStart: idx < 7 ? week : next, day: DAYS[idx % 7] as Day }; });
+  const all = [...(a ?? []), ...(b ?? [])];
+
+  const put = async (weekStart: string, day: Day, meal: Meal) => {
+    if (!isSaved(recipe)) return;
+    setBusy(true);
+    const taken = all.filter((e) => e.weekStart === weekStart && e.dayOfWeek === day && e.mealType === meal);
+    for (const t of taken) await del.mutateAsync({ id: t.id });
+    await create.mutateAsync({ data: {
+      weekStart, dayOfWeek: day, mealType: meal, title: recipe.title, description: recipe.description, prepMinutes: recipe.prepMinutes, servings,
+      ingredients: [], memberIds: (members ?? []).map((m) => m.id), babyAdaptation: recipe.babyNote || null, tags: recipe.isFasting ? ["post"] : [], recipeId: recipe.id,
+    } });
+    k.refresh(); setBusy(false); onDone();
+    toast(`În plan: ${dayWord(isoForDay(weekStart, day))}, ${MEAL[meal].toLowerCase()}`);
+  };
+
   return (
-    <div>
-      <div className="mb-1.5 font-medium">{product.name}</div>
-      <StockStatePicker value={s} onChange={(v) => { setS(v); onSet(v); }} />
+    <div className="pt-2">
+      <h2 className="px-1 text-[22px] font-semibold">Când o gătiți?</h2>
+      <p className="mb-4 mt-1 px-1 text-[15px] text-muted-foreground">{recipe.title}</p>
+      <div className="space-y-2.5">
+        {days.map(({ weekStart, day }, i) => (
+          <div key={weekStart + day} className="surface px-4 py-3">
+            <div className="mb-2 text-[15px] font-semibold">{i === 0 ? "Azi" : i === 1 ? "Mâine" : DAY_NAME[day]}<span className="font-normal text-muted-foreground"> · {dateLong(isoForDay(weekStart, day))}</span></div>
+            <div className="grid grid-cols-3 gap-2">
+              {MEALS.map((m) => {
+                const t = all.find((e) => e.weekStart === weekStart && e.dayOfWeek === day && e.mealType === m);
+                return (
+                  <button key={m} disabled={busy} onClick={() => put(weekStart, day, m)}
+                    className="press flex min-h-[52px] flex-col items-center justify-center rounded-xl bg-muted px-2 py-1.5 text-center disabled:opacity-50">
+                    <span className="text-[14px] font-medium">{MEAL[m]}</span>
+                    {t && <span className="line-clamp-1 w-full text-[11px] text-muted-foreground">{t.title}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      <Button variant="ghost" className="mt-3 w-full" onClick={onDone}>Înapoi la rețetă</Button>
     </div>
   );
 }

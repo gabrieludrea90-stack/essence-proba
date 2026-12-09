@@ -1,0 +1,67 @@
+// The sheets that can open from anywhere (a recipe, cooking, the assistant), kept here so every screen opens them the same way.
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import type { MealPlanEntry, Recipe, RecipeDraft } from "@workspace/api-client-react";
+import { RecipeSheet } from "@/components/recipe-sheet";
+import { CookMode } from "@/components/cook-mode";
+import { CookedSheet } from "@/components/cooked-sheet";
+import { RecipeEditor } from "@/components/recipe-editor";
+import { AssistantSheet, IdeasSheet, NewRecipeSheet, ShoppingIdeasSheet } from "@/components/ai-sheets";
+import { AddFoodSheet } from "@/components/add-food-sheet";
+
+export type AnyRecipe = Recipe | RecipeDraft;
+export const isSaved = (r: AnyRecipe): r is Recipe => typeof (r as Recipe).id === "number";
+
+type Open =
+  | { kind: "recipe"; recipe: AnyRecipe; entry?: MealPlanEntry }
+  | { kind: "cook"; recipe: AnyRecipe; servings: number; entry?: MealPlanEntry }
+  | { kind: "cooked"; recipe: Recipe; servings: number; entry?: MealPlanEntry }
+  | { kind: "edit"; recipe?: AnyRecipe }
+  | { kind: "ideas"; wish?: string }
+  | { kind: "new-recipe"; how: "link" | "photo" | "describe" }
+  | { kind: "add-food"; photo?: boolean }
+  | { kind: "shopping" }
+  | { kind: "assistant" };
+
+type Ctx = {
+  open: (o: Open) => void;
+  close: () => void;
+  refresh: () => void;
+};
+const KitchenCtx = createContext<Ctx | null>(null);
+
+export function KitchenProvider({ children }: { children: ReactNode }) {
+  const [current, setCurrent] = useState<Open | null>(null);
+  // The last sheet stays mounted while it slides away, so its content does not vanish mid-animation.
+  const [last, setLast] = useState<Open | null>(null);
+  const qc = useQueryClient();
+  const open = useCallback((o: Open) => { setCurrent(o); setLast(o); }, []);
+  const close = useCallback(() => setCurrent(null), []);
+  const refresh = useCallback(() => { qc.invalidateQueries(); }, [qc]);
+  const value = useMemo(() => ({ open, close, refresh }), [open, close, refresh]);
+  const is = (k: Open["kind"]) => current?.kind === k;
+  const shown = <K extends Open["kind"]>(k: K) => (current?.kind === k ? current : last?.kind === k ? last : null) as Extract<Open, { kind: K }> | null;
+  const onChange = (k: Open["kind"]) => (o: boolean) => { if (!o && current?.kind === k) setCurrent(null); };
+
+  const recipe = shown("recipe"), cook = shown("cook"), cooked = shown("cooked"), edit = shown("edit"), ideas = shown("ideas"), nr = shown("new-recipe"), af = shown("add-food");
+  return (
+    <KitchenCtx.Provider value={value}>
+      {children}
+      {recipe && <RecipeSheet key={(recipe.recipe as Recipe).id ?? recipe.recipe.title} recipe={recipe.recipe} entry={recipe.entry} open={is("recipe")} onOpenChange={onChange("recipe")} />}
+      {cook && <CookMode recipe={cook.recipe} servings={cook.servings} entry={cook.entry} open={is("cook")} onOpenChange={onChange("cook")} />}
+      {cooked && <CookedSheet recipe={cooked.recipe} servings={cooked.servings} entry={cooked.entry} open={is("cooked")} onOpenChange={onChange("cooked")} />}
+      {edit && <RecipeEditor recipe={edit.recipe} open={is("edit")} onOpenChange={onChange("edit")} />}
+      {ideas && <IdeasSheet wish={ideas.wish} open={is("ideas")} onOpenChange={onChange("ideas")} />}
+      {nr && <NewRecipeSheet how={nr.how} open={is("new-recipe")} onOpenChange={onChange("new-recipe")} />}
+      {af && <AddFoodSheet photo={af.photo} open={is("add-food")} onOpenChange={onChange("add-food")} />}
+      <ShoppingIdeasSheet open={is("shopping")} onOpenChange={onChange("shopping")} />
+      <AssistantSheet open={is("assistant")} onOpenChange={onChange("assistant")} />
+    </KitchenCtx.Provider>
+  );
+}
+
+export function useKitchen() {
+  const c = useContext(KitchenCtx);
+  if (!c) throw new Error("KitchenProvider missing");
+  return c;
+}

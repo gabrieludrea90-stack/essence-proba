@@ -14,11 +14,7 @@ const buttonVariants = cva(
           'bg-primary text-primary-foreground border border-primary-border',
         destructive:
           'bg-destructive text-destructive-foreground shadow-sm border-destructive-border',
-        outline:
-          // @replit Shows the background color of whatever card / sidebar / accent background it is inside of.
-          // Inherits the current text color. Uses shadow-xs. no shadow on active
-          // No hover state
-          ' border [border-color:var(--button-outline)] shadow-xs active:shadow-none ',
+        outline: 'border border-[hsl(var(--input))] bg-card',
         secondary:
           // @replit border, no hover, no shadow, secondary border.
           'border bg-secondary text-secondary-foreground border border-secondary-border ',
@@ -28,10 +24,10 @@ const buttonVariants = cva(
       },
       size: {
         // @replit changed sizes
-        default: 'min-h-9 px-4 py-2',
-        sm: 'min-h-8 rounded-md px-3 text-xs',
-        lg: 'min-h-10 rounded-md px-8',
-        icon: 'h-9 w-9',
+        default: 'min-h-11 rounded-xl px-4 text-[15px] font-semibold',
+        sm: 'min-h-9 rounded-lg px-3 text-sm',
+        lg: 'min-h-12 rounded-xl px-5 text-[16px] font-semibold [&_svg]:size-[18px]',
+        icon: 'h-10 w-10 rounded-full',
       },
     },
     defaultVariants: {

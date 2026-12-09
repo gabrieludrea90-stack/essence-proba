@@ -18,6 +18,7 @@ await build({
     b.onResolve({ filter: /^drizzle-orm(\/.*)?$/ }, a => ({ path: "npm:drizzle-orm@0.45.4" + a.path.slice("drizzle-orm".length), external: true }));
     b.onResolve({ filter: /^zod(\/.*)?$/ }, a => ({ path: "npm:zod@4.6.7" + a.path.slice(3), external: true }));
     b.onResolve({ filter: /^postgres$/ }, () => ({ path: "npm:postgres@3.4.5", external: true }));
+    b.onResolve({ filter: /^web-push$/ }, () => ({ path: "npm:web-push@3.6.7", external: true }));
     
   } }],
 });

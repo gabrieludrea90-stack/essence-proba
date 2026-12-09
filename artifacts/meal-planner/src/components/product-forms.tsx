@@ -1,142 +1,158 @@
-import { useState } from "react";
+// Product sheets: create or edit a product, add what was bought (a lot), use some of it.
+import { useEffect, useState, type ComponentProps } from "react";
+import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
 import {
-  useCreatePantryProduct, useUpdatePantryProduct, useAddProductLot,
-  getListPantryProductsQueryKey, getGetPantryProductQueryKey, getGetCookNowSuggestionsQueryKey,
-  type PantryProduct, type ProductInputCategory, type ProductInputStorageLocation,
+  type PantryProduct, type InventoryLot,
+  useCreatePantryProduct, useUpdatePantryProduct, useAddProductLot, useUpdateInventoryLot,
 } from "@workspace/api-client-react";
-import { useI18n } from "@/lib/i18n";
-import { CATEGORY_KEYS, LOCATION_KEYS, splitList, toISODate, useInvalidate } from "@/lib/kit";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { DetailSheet, Field } from "@/components/detail-sheet";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
+import { useKitchen } from "@/components/kitchen";
+import { CATEGORY, CATEGORY_ORDER, LOCATION, amount, unit as unitWord } from "@/lib/ro";
+import { guessCategory, isoDay } from "@/lib/kitchen";
+import { cn } from "@/lib/utils";
 
-const plusDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return toISODate(d); };
+const UNITS = ["buc", "g", "kg", "ml", "l", "pachet", "borcan"];
+const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return isoDay(d); };
+const DEFAULT_DAYS: Record<string, number> = { produce: 7, dairy_eggs: 10, meat_fish: 3, grains_pasta: 180, pantry_staples: 365, frozen: 90, snacks_drinks: 120, baby_food: 30, condiments_spices: 365, leftovers: 3 };
+const DEFAULT_LOC: Record<string, string> = { produce: "fridge_crisper", dairy_eggs: "fridge_middle", meat_fish: "fridge_middle", frozen: "freezer", leftovers: "fridge_top" };
 
-function LotFields({ v, set }: { v: LotState; set: (k: keyof LotState, val: string) => void }) {
-  const { t } = useI18n();
+export function NativeSelect({ className, children, ...rest }: ComponentProps<"select">) {
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <div><Label>{t("form.quantity")}</Label><Input type="number" inputMode="decimal" step="0.1" value={v.quantity} onChange={(e) => set("quantity", e.target.value)} data-testid="input-lot-quantity" /></div>
-      <div><Label>{t("form.lotCode")}</Label><Input value={v.lotCode} onChange={(e) => set("lotCode", e.target.value)} placeholder="L-0412" data-testid="input-lot-code" /></div>
-      <div><Label>{t("form.purchased")}</Label><Input type="date" value={v.purchasedAt} onChange={(e) => set("purchasedAt", e.target.value)} data-testid="input-lot-purchased" /></div>
-      <div><Label>{t("form.expires")}</Label><Input type="date" value={v.expiresAt} onChange={(e) => set("expiresAt", e.target.value)} data-testid="input-lot-expires" /></div>
-      <div><Label>{t("form.store")}</Label><Input value={v.storeName} onChange={(e) => set("storeName", e.target.value)} data-testid="input-lot-store" /></div>
-      <div><Label>{t("form.price")}</Label><Input type="number" inputMode="decimal" step="0.01" value={v.purchasePrice} onChange={(e) => set("purchasePrice", e.target.value)} data-testid="input-lot-price" /></div>
+    <div className="relative">
+      <select className={cn("h-12 w-full appearance-none rounded-xl bg-card px-4 pr-10 text-base ring-1 ring-inset ring-[hsl(var(--input))] focus:outline-none focus:ring-2 focus:ring-primary", className)} {...rest}>{children}</select>
+      <svg aria-hidden viewBox="0 0 24 24" className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m7 10 5 5 5-5" /></svg>
     </div>
   );
 }
-type LotState = { quantity: string; lotCode: string; purchasedAt: string; expiresAt: string; storeName: string; purchasePrice: string };
-const emptyLot = (): LotState => ({ quantity: "1", lotCode: "", purchasedAt: toISODate(new Date()), expiresAt: plusDays(7), storeName: "", purchasePrice: "" });
-const lotBody = (l: LotState) => ({
-  quantity: Number(l.quantity) || 1, lotCode: l.lotCode || undefined, purchasedAt: l.purchasedAt, expiresAt: l.expiresAt,
-  storeName: l.storeName || null, purchasePrice: l.purchasePrice ? Number(l.purchasePrice) : null,
-});
+const num = (s: string) => Number(s.replace(",", "."));
 
-export function ProductFormDialog({ open, onOpenChange, product }: { open: boolean; onOpenChange: (o: boolean) => void; product?: PantryProduct | null }) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] max-w-lg overflow-y-auto rounded-3xl">
-        {open && <ProductForm product={product ?? null} onDone={() => onOpenChange(false)} />}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function ProductForm({ product, onDone }: { product: PantryProduct | null; onDone: () => void }) {
-  const { t, label } = useI18n();
-  const { toast } = useToast();
+export function ProductSheet({ open, onOpenChange, product, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; product?: PantryProduct | null; onCreated?: (id: number) => void }) {
+  const k = useKitchen();
   const create = useCreatePantryProduct();
   const update = useUpdatePantryProduct();
-  const invalidate = useInvalidate();
-  const [f, setF] = useState({
-    name: product?.name ?? "", brand: product?.brand ?? "", category: (product?.category ?? "produce") as ProductInputCategory,
-    storageLocation: (product?.storageLocation ?? "fridge_middle") as ProductInputStorageLocation, unit: product?.unit ?? "pcs",
-    minStockThreshold: String(product?.minStockThreshold ?? 1), estimatedUnitPrice: String(product?.estimatedUnitPrice ?? ""),
-    allergens: (product?.allergens ?? []).join(", "), babySafeMinMonths: product?.babySafeMinMonths != null ? String(product.babySafeMinMonths) : "",
-    notes: product?.notes ?? "",
+  const blank = { name: "", category: "produce", storageLocation: "fridge_crisper", unit: "buc", quantity: "1", expiresAt: inDays(7), minStockThreshold: "1", estimatedUnitPrice: "", babySafeMinMonths: "", allergens: "", notes: "" };
+  const [f, setF] = useState(blank);
+  const [touchedCat, setTouchedCat] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    setTouchedCat(!!product);
+    setF(product ? {
+      name: product.name, category: product.category, storageLocation: product.storageLocation, unit: unitWord(product.unit), quantity: "", expiresAt: "",
+      minStockThreshold: String(product.minStockThreshold), estimatedUnitPrice: product.estimatedUnitPrice ? String(product.estimatedUnitPrice) : "",
+      babySafeMinMonths: product.babySafeMinMonths != null ? String(product.babySafeMinMonths) : "", allergens: product.allergens.join(", "), notes: product.notes ?? "",
+    } : blank);
+  }, [open, product]); // eslint-disable-line react-hooks/exhaustive-deps
+  const set = (key: keyof typeof f, v: string) => setF((x) => {
+    const n = { ...x, [key]: v };
+    if (key === "name" && !touchedCat && !product) { const c = guessCategory(v); n.category = c; n.storageLocation = DEFAULT_LOC[c] ?? "pantry_shelf"; n.expiresAt = inDays(DEFAULT_DAYS[c] ?? 7); }
+    if (key === "category" && !product) { n.storageLocation = DEFAULT_LOC[v] ?? "pantry_shelf"; n.expiresAt = inDays(DEFAULT_DAYS[v] ?? 7); }
+    return n;
   });
-  const [lot, setLot] = useState<LotState>(emptyLot());
-  const set = (k: keyof typeof f, v: string) => setF((p) => ({ ...p, [k]: v }));
-  const pending = create.isPending || update.isPending;
-
-  const submit = () => {
-    if (!f.name.trim()) return;
-    const body = {
-      name: f.name.trim(), brand: f.brand || null, category: f.category, storageLocation: f.storageLocation, unit: f.unit || "pcs",
-      minStockThreshold: Number(f.minStockThreshold) || 0, estimatedUnitPrice: Number(f.estimatedUnitPrice) || 0,
-      allergens: splitList(f.allergens), babySafeMinMonths: f.babySafeMinMonths ? Number(f.babySafeMinMonths) : null, notes: f.notes || null,
-    };
-    const err = { onError: () => toast({ title: t("common.loadError"), variant: "destructive" as const }) };
-    if (product) {
-      update.mutate({ id: product.id, data: body }, { ...err, onSuccess: () => { invalidate(getListPantryProductsQueryKey(), getGetPantryProductQueryKey(product.id)); onDone(); } });
-    } else {
-      create.mutate({ data: { ...body, initialLot: lotBody(lot) } }, { ...err, onSuccess: () => { invalidate(getListPantryProductsQueryKey(), getGetCookNowSuggestionsQueryKey()); onDone(); } });
-    }
+  const common = {
+    name: f.name.trim(), category: f.category as "produce", storageLocation: f.storageLocation as "pantry_shelf", unit: f.unit,
+    minStockThreshold: num(f.minStockThreshold) || 0, estimatedUnitPrice: num(f.estimatedUnitPrice) || 0,
+    babySafeMinMonths: f.babySafeMinMonths ? Number(f.babySafeMinMonths) : null, allergens: f.allergens.split(",").map((s) => s.trim()).filter(Boolean), notes: f.notes.trim() || null,
   };
-
+  const save = async () => {
+    if (product) { await update.mutateAsync({ id: product.id, data: common }); k.refresh(); onOpenChange(false); toast("Salvat"); return; }
+    const p = await create.mutateAsync({ data: { ...common, initialLot: num(f.quantity) > 0 ? { quantity: num(f.quantity), purchasedAt: isoDay(), expiresAt: f.expiresAt || inDays(7) } : undefined } });
+    k.refresh(); onOpenChange(false); toast(`În Alimente: ${p.name}`); onCreated?.(p.id);
+  };
+  const pending = create.isPending || update.isPending;
   return (
-    <>
-      <DialogHeader><DialogTitle className="font-display text-2xl">{product ? t("product.editProduct") : t("pantry.add")}</DialogTitle></DialogHeader>
-      <div className="grid gap-3">
-        <div className="grid grid-cols-2 gap-3">
-          <div className="col-span-2 sm:col-span-1"><Label>{t("common.name")}</Label><Input value={f.name} onChange={(e) => set("name", e.target.value)} data-testid="input-product-name" /></div>
-          <div className="col-span-2 sm:col-span-1"><Label>{t("form.brand")}</Label><Input value={f.brand} onChange={(e) => set("brand", e.target.value)} data-testid="input-product-brand" /></div>
-          <div><Label>{t("form.category")}</Label>
-            <Select value={f.category} onValueChange={(v) => set("category", v)}>
-              <SelectTrigger data-testid="select-product-category"><SelectValue /></SelectTrigger>
-              <SelectContent>{CATEGORY_KEYS.map((c) => <SelectItem key={c} value={c}>{label("category", c)}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          <div><Label>{t("form.location")}</Label>
-            <Select value={f.storageLocation} onValueChange={(v) => set("storageLocation", v)}>
-              <SelectTrigger data-testid="select-product-location"><SelectValue /></SelectTrigger>
-              <SelectContent>{LOCATION_KEYS.map((c) => <SelectItem key={c} value={c}>{label("location", c)}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          <div><Label>{t("form.unit")}</Label><Input value={f.unit} onChange={(e) => set("unit", e.target.value)} data-testid="input-product-unit" /></div>
-          <div><Label>{t("form.minStock")}</Label><Input type="number" inputMode="decimal" value={f.minStockThreshold} onChange={(e) => set("minStockThreshold", e.target.value)} data-testid="input-product-min" /></div>
-          <div><Label>{t("form.unitPrice")}</Label><Input type="number" inputMode="decimal" step="0.01" value={f.estimatedUnitPrice} onChange={(e) => set("estimatedUnitPrice", e.target.value)} data-testid="input-product-price" /></div>
-          <div><Label>{t("form.babyMin")}</Label><Input type="number" inputMode="numeric" value={f.babySafeMinMonths} onChange={(e) => set("babySafeMinMonths", e.target.value)} data-testid="input-product-babymin" /></div>
-        </div>
-        <div><Label>{t("form.allergens")}</Label><Input value={f.allergens} onChange={(e) => set("allergens", e.target.value)} data-testid="input-product-allergens" /></div>
-        <div><Label>{t("common.notes")}</Label><Textarea rows={2} value={f.notes} onChange={(e) => set("notes", e.target.value)} data-testid="input-product-notes" /></div>
+    <DetailSheet open={open} onOpenChange={onOpenChange} title={product ? "Editează" : "Aliment nou"} tall
+      left={<button className="text-[17px] text-primary" onClick={() => onOpenChange(false)}>Renunță</button>}
+      right={<button className="text-[17px] font-semibold text-primary disabled:opacity-40" onClick={save} disabled={!f.name.trim() || pending}>{pending ? <Loader2 className="h-5 w-5 animate-spin" /> : "Salvează"}</button>}>
+      <div className="space-y-5 pt-2">
+        <Field label="Nume"><Input value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="ex. iaurt grecesc" autoCapitalize="sentences" autoFocus={!product} /></Field>
         {!product && (
-          <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-3">
-            <div className="label-tag mb-2 text-muted-foreground">{t("form.firstLot")}</div>
-            <LotFields v={lot} set={(k, val) => setLot((p) => ({ ...p, [k]: val }))} />
+          <div className="grid grid-cols-[1fr_110px] gap-3">
+            <Field label="Cât aveți"><Input inputMode="decimal" value={f.quantity} onChange={(e) => set("quantity", e.target.value)} /></Field>
+            <Field label="Unitate"><NativeSelect value={f.unit} onChange={(e) => set("unit", e.target.value)}>{UNITS.map((u) => <option key={u}>{u}</option>)}</NativeSelect></Field>
           </div>
         )}
+        {!product && <Field label="Expiră"><Input type="date" value={f.expiresAt} onChange={(e) => set("expiresAt", e.target.value)} className="appearance-none" /></Field>}
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Raion"><NativeSelect value={f.category} onChange={(e) => { setTouchedCat(true); set("category", e.target.value); }}>{CATEGORY_ORDER.map((c) => <option key={c} value={c}>{CATEGORY[c]}</option>)}</NativeSelect></Field>
+          <Field label="Unde stă"><NativeSelect value={f.storageLocation} onChange={(e) => set("storageLocation", e.target.value)}>{Object.entries(LOCATION).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</NativeSelect></Field>
+        </div>
+        {product && <Field label="Unitate"><NativeSelect value={f.unit} onChange={(e) => set("unit", e.target.value)}>{UNITS.map((u) => <option key={u}>{u}</option>)}</NativeSelect></Field>}
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Pe terminate sub"><Input inputMode="decimal" value={f.minStockThreshold} onChange={(e) => set("minStockThreshold", e.target.value)} /></Field>
+          <Field label={`Preț pe ${f.unit}`}><Input inputMode="decimal" value={f.estimatedUnitPrice} onChange={(e) => set("estimatedUnitPrice", e.target.value)} placeholder="lei" /></Field>
+        </div>
+        <Field label="Pentru Iosif, de la (luni)"><Input inputMode="numeric" value={f.babySafeMinMonths} onChange={(e) => set("babySafeMinMonths", e.target.value.replace(/\D/g, ""))} placeholder="gol dacă nu e pentru el" /></Field>
+        <Field label="Alergeni"><Input value={f.allergens} onChange={(e) => set("allergens", e.target.value)} placeholder="ex. lapte, ou" /></Field>
+        <Field label="Notă"><Textarea rows={2} value={f.notes} onChange={(e) => set("notes", e.target.value)} /></Field>
       </div>
-      <DialogFooter className="gap-2">
-        <Button variant="outline" className="rounded-full" onClick={onDone}>{t("common.cancel")}</Button>
-        <Button className="rounded-full" onClick={submit} disabled={pending || !f.name.trim()} data-testid="button-save-product">{pending ? t("common.saving") : t("common.save")}</Button>
-      </DialogFooter>
-    </>
+    </DetailSheet>
   );
 }
 
-export function AddLotDialog({ open, onOpenChange, productId }: { open: boolean; onOpenChange: (o: boolean) => void; productId: number }) {
-  const { t } = useI18n();
+/** What was just bought of a product already in the list. */
+export function AddLotSheet({ open, onOpenChange, product }: { open: boolean; onOpenChange: (o: boolean) => void; product: PantryProduct }) {
+  const k = useKitchen();
   const add = useAddProductLot();
-  const invalidate = useInvalidate();
-  const [lot, setLot] = useState<LotState>(emptyLot());
+  const [f, setF] = useState({ quantity: "1", expiresAt: inDays(7), price: "", store: "" });
+  useEffect(() => { if (open) setF({ quantity: String(product.lots[0]?.initialQuantity ?? 1), expiresAt: inDays(DEFAULT_DAYS[product.category] ?? 7), price: "", store: "" }); }, [open, product]);
+  const save = async () => {
+    await add.mutateAsync({ id: product.id, data: { quantity: num(f.quantity) || 1, purchasedAt: isoDay(), expiresAt: f.expiresAt, purchasePrice: f.price ? num(f.price) : null, storeName: f.store.trim() || null } });
+    k.refresh(); onOpenChange(false); toast(`Adăugat: ${amount(num(f.quantity) || 1, product.unit)} ${product.name.toLowerCase()}`);
+  };
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (o) setLot(emptyLot()); onOpenChange(o); }}>
-      <DialogContent className="max-w-md rounded-3xl">
-        <DialogHeader><DialogTitle className="font-display text-2xl">{t("product.addLot")}</DialogTitle></DialogHeader>
-        <LotFields v={lot} set={(k, val) => setLot((p) => ({ ...p, [k]: val }))} />
-        <DialogFooter className="gap-2">
-          <Button variant="outline" className="rounded-full" onClick={() => onOpenChange(false)}>{t("common.cancel")}</Button>
-          <Button className="rounded-full" disabled={add.isPending} data-testid="button-save-lot"
-            onClick={() => add.mutate({ id: productId, data: lotBody(lot) }, { onSuccess: () => { invalidate(getGetPantryProductQueryKey(productId), getListPantryProductsQueryKey(), getGetCookNowSuggestionsQueryKey()); onOpenChange(false); } })}>
-            {add.isPending ? t("common.saving") : t("common.save")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <DetailSheet open={open} onOpenChange={onOpenChange} title="Am cumpărat"
+      footer={<Button size="lg" className="w-full" onClick={save} disabled={add.isPending || !(num(f.quantity) > 0)}>{add.isPending && <Loader2 className="animate-spin" />}Adaugă</Button>}>
+      <div className="space-y-5 pt-1">
+        <Field label={`Cât (${unitWord(product.unit)})`}><Input inputMode="decimal" value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} autoFocus /></Field>
+        <Field label="Expiră"><Input type="date" value={f.expiresAt} onChange={(e) => setF({ ...f, expiresAt: e.target.value })} /></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Preț plătit"><Input inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} placeholder="lei" /></Field>
+          <Field label="Magazin"><Input value={f.store} onChange={(e) => setF({ ...f, store: e.target.value })} placeholder="opțional" /></Field>
+        </div>
+      </div>
+    </DetailSheet>
+  );
+}
+
+/** Took some out: the amount comes from the oldest package first. */
+export function UseSheet({ open, onOpenChange, product }: { open: boolean; onOpenChange: (o: boolean) => void; product: PantryProduct }) {
+  const k = useKitchen();
+  const upd = useUpdateInventoryLot();
+  const [q, setQ] = useState("");
+  useEffect(() => { if (open) setQ(""); }, [open]);
+  const active = product.lots.filter((l) => l.status !== "consumed" && l.status !== "discarded" && l.quantity > 0).sort((a, b) => a.expiresAt.localeCompare(b.expiresAt));
+  const take = async (all: boolean, discard = false) => {
+    let rest = all ? Infinity : num(q);
+    const before: Array<[InventoryLot, number, string]> = [];
+    for (const l of active) {
+      if (rest <= 0) break;
+      const used = Math.min(l.quantity, rest); rest -= used;
+      const left = Number((l.quantity - used).toFixed(2));
+      before.push([l, l.quantity, l.status]);
+      await upd.mutateAsync({ lotId: l.id, data: { quantity: left, status: left <= 0 ? (discard ? "discarded" : "consumed") : undefined } });
+    }
+    k.refresh(); onOpenChange(false);
+    toast(discard ? `Aruncat: ${product.name}` : all ? `S-a terminat: ${product.name}` : `Folosit: ${amount(num(q), product.unit)}`, {
+      action: { label: "Anulează", onClick: async () => { for (const [l, qty, st] of before) await upd.mutateAsync({ lotId: l.id, data: { quantity: qty, status: st as "fresh" } }); k.refresh(); } },
+    });
+  };
+  const presets = product.unit === "g" ? [50, 100, 250] : product.unit === "ml" ? [100, 250, 500] : [1, 2, 3];
+  return (
+    <DetailSheet open={open} onOpenChange={onOpenChange} title="Am folosit"
+      footer={<Button size="lg" className="w-full" onClick={() => take(false)} disabled={!(num(q) > 0) || upd.isPending}>{upd.isPending && <Loader2 className="animate-spin" />}Scade {q ? amount(num(q), product.unit) : ""}</Button>}>
+      <div className="space-y-4 pt-1">
+        <p className="px-1 text-[15px] text-muted-foreground">Aveți {amount(product.totalActiveQuantity, product.unit)}. Se scade întâi din ce expiră primul.</p>
+        <Input inputMode="decimal" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`cât, în ${unitWord(product.unit)}`} autoFocus />
+        <div className="flex gap-2">{presets.map((n) => <button key={n} className="h-10 flex-1 rounded-xl bg-muted text-[15px] font-medium" onClick={() => setQ(String(n))}>{amount(n, product.unit)}</button>)}</div>
+        <div className="group-list">
+          <button className="row text-[16px] text-primary" onClick={() => take(true)}>S-a terminat tot</button>
+          <button className="row text-[16px] text-destructive" onClick={() => take(true, true)}>S-a stricat, aruncă tot</button>
+        </div>
+      </div>
+    </DetailSheet>
   );
 }

@@ -26,4 +26,6 @@ export interface MealEntryUpdate {
   isBatchCook?: boolean;
   isCooked?: boolean;
   deductFromPantry?: boolean;
+  /** @nullable */
+  recipeId?: number | null;
 }

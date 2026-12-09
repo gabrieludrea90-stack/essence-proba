@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { convert, matches, norm } from "../lib/kitchenHelpers";
 import { asc, eq } from "drizzle-orm";
 import {
   db,
@@ -215,7 +216,8 @@ router.post("/grocery/checkout", async (req, res, next) => {
     for (const item of checkedItems) {
       let product =
         (item.productId ? existingProducts.find((p) => p.id === item.productId) : undefined) ??
-        existingProducts.find((p) => p.name.toLowerCase() === item.name.toLowerCase());
+        existingProducts.find((p) => norm(p.name) === norm(item.name)) ??
+        existingProducts.find((p) => matches(item.name, p.name));
 
       if (!product) {
         const [createdProduct] = await db
@@ -237,15 +239,16 @@ router.post("/grocery/checkout", async (req, res, next) => {
         existingProducts.push(createdProduct);
       }
 
-      const expiresAt = addDaysIso(purchasedAt, defaultExpiryDaysForCategory(item.category));
+      const expiresAt = addDaysIso(purchasedAt, defaultExpiryDaysForCategory(product.category));
+      const qty = convert(item.quantity, item.unit, product.unit) ?? item.quantity;
       await db.insert(inventoryLotsTable).values({
         productId: product.id,
         lotCode: generateLotCode(purchasedAt),
         purchasedAt,
         expiresAt,
         openedAt: null,
-        quantity: item.quantity,
-        initialQuantity: item.quantity,
+        quantity: qty,
+        initialQuantity: qty,
         status: "fresh",
         purchasePrice: item.estimatedPrice,
         storeName: storeName ?? null,

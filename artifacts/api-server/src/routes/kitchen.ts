@@ -202,16 +202,17 @@ router.post("/ai/parse-food", async (req, res, next) => {
     const parts: any[] = [];
     if (p.data.imageBase64) parts.push({ type: "image", source: { type: "base64", media_type: p.data.imageType || "image/jpeg", data: p.data.imageBase64 } });
     parts.push({ type: "text", text:
-      `Extrage alimentele din ${p.data.imageBase64 ? "poza bonului și din " : ""}textul: „${p.data.text ?? ""}”. Ignoră ce nu e mâncare. Pentru fiecare: nume simplu la nominativ, cu literă mică; cantitate numerică și unitate (g, kg, ml, l, buc); categorie dintre ${CATS.join(", ")}; locul dintre ${LOCS.join(", ")}; în câte zile expiră aproximativ, de la azi (null dacă nu se știe). Format: {"items":[{"name":"","quantity":1,"unit":"buc","category":"produce","storageLocation":"fridge_crisper","expiresInDays":7}]}` });
-    const out = await claudeJson<{ items: any[] }>("Ești asistentul de bucătărie al unei familii din România. Scrii în română.", parts, 3000);
+      `Extrage alimentele din ${p.data.imageBase64 ? "poza bonului și din " : ""}textul: „${p.data.text ?? ""}”. Ignoră ce nu e mâncare. Pentru fiecare: nume simplu la nominativ, cu literă mică; cantitate numerică și unitate (g, kg, ml, l, buc); categorie dintre ${CATS.join(", ")}; locul dintre ${LOCS.join(", ")}; în câte zile expiră aproximativ, de la azi (null dacă nu se știe); prețul plătit în lei pentru acel rând, dacă apare pe bon (altfel null). Pe un bon, cantitatea vine din gramaj sau din numărul de bucăți, iar numele se simplifică („IAURT GRECESC 10% 400G” → iaurt grecesc, 400 g). Dacă e un bon, scrie și magazinul în storeName. Format: {"storeName":null,"items":[{"name":"","quantity":1,"unit":"buc","category":"produce","storageLocation":"fridge_crisper","expiresInDays":7,"price":null}]}` });
+    const out = await claudeJson<{ items: any[]; storeName?: string | null }>("Ești asistentul de bucătărie al unei familii din România. Scrii în română.", parts, 4000);
     if (!out) { aiError(res, null); return; }
     const items = (out.items ?? []).filter((i) => i?.name).map((i) => ({
       name: String(i.name).toLowerCase(), quantity: Number(i.quantity) > 0 ? Number(i.quantity) : 1, unit: String(i.unit || "buc"),
       category: (CATS as readonly string[]).includes(i.category) ? i.category : "pantry_staples",
       storageLocation: (LOCS as readonly string[]).includes(i.storageLocation) ? i.storageLocation : "pantry_shelf",
       expiresInDays: Number.isFinite(Number(i.expiresInDays)) && i.expiresInDays !== null ? Math.round(Number(i.expiresInDays)) : null,
+      price: Number(i.price) > 0 ? Number(i.price) : null,
     }));
-    res.json({ items });
+    res.json({ items, storeName: out.storeName ? String(out.storeName) : null });
   } catch (err) { if ((err as Error).message?.startsWith("ai_")) aiError(res, err); else next(err); }
 });
 
@@ -249,7 +250,7 @@ router.post("/pantry/quick-add", async (req, res, next) => {
       if (!product) {
         [product] = await db.insert(pantryProductsTable).values({
           name: item.name, brand: null, category: item.category, storageLocation: item.storageLocation, unit: item.unit,
-          minStockThreshold: Math.max(1, Math.round(item.quantity * 0.25)), estimatedUnitPrice: 0, allergens: [], babySafeMinMonths: null, notes: null,
+          minStockThreshold: Math.max(1, Math.round(item.quantity * 0.25)), estimatedUnitPrice: item.price && item.quantity ? Number((item.price / item.quantity).toFixed(2)) : 0, allergens: [], babySafeMinMonths: null, notes: null,
         }).returning();
         products.push(product);
       } else if (product.stockState) {
@@ -258,7 +259,8 @@ router.post("/pantry/quick-add", async (req, res, next) => {
       const expiresAt = addDaysIso(today, item.expiresInDays ?? defaultExpiryDaysForCategory(item.category));
       await db.insert(inventoryLotsTable).values({
         productId: product.id, lotCode: generateLotCode(today), purchasedAt: today, expiresAt, openedAt: null,
-        quantity: item.quantity, initialQuantity: item.quantity, status: computeLotStatus("fresh", expiresAt, item.quantity), purchasePrice: null, storeName: null,
+        quantity: item.quantity, initialQuantity: item.quantity, status: computeLotStatus("fresh", expiresAt, item.quantity),
+        purchasePrice: item.price ?? null, storeName: p.data.storeName ?? null,
       });
       for (const g of list.filter((g) => matches(g.name, item.name))) await db.update(groceryItemsTable).set({ checked: true }).where(eq(groceryItemsTable.id, g.id));
       touched.push(product.id);
@@ -269,4 +271,5 @@ router.post("/pantry/quick-add", async (req, res, next) => {
 });
 
 export default router;
-export { matches, computeDaysUntilExpiry };
+export { matches, computeDaysUntilExpiry, stockSnapshot, kitchenContext, system, cleanRecipe, aiError, RECIPE_SHAPE, withStock, inStock };
+export type { Stock };

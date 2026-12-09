@@ -149,6 +149,7 @@ router.post("/meals", async (req, res, next) => {
         usesExpiringItems,
         isBatchCook: d.isBatchCook ?? false,
         isCooked: false,
+        recipeId: d.recipeId ?? null,
       })
       .returning();
 

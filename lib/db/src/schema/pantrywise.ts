@@ -114,6 +114,7 @@ export const mealPlanEntriesTable = pgTable("meal_plan_entries", {
   usesExpiringItems: jsonb("uses_expiring_items").$type<string[]>().notNull().default([]),
   isBatchCook: boolean("is_batch_cook").notNull().default(false),
   isCooked: boolean("is_cooked").notNull().default(false),
+  recipeId: integer("recipe_id"),
 });
 
 export const groceryItemsTable = pgTable("grocery_items", {
@@ -158,4 +159,21 @@ export const recipesTable = pgTable("recipes", {
   babyNote: text("baby_note").notNull().default(""),
   source: text("source").notNull().default("book"), // book | ai
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const pushSubscriptionsTable = pgTable("push_subscriptions", {
+  id: serial("id").primaryKey(),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  hour: integer("hour").notNull().default(9),
+  memberName: text("member_name"),
+  lastSentOn: text("last_sent_on"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Keys the server needs (notification keys, the scheduler's secret); readable only by the server. */
+export const appSecretsTable = pgTable("app_secrets", {
+  name: text("name").primaryKey(),
+  value: text("value").notNull(),
 });

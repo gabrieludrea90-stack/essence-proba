@@ -918,6 +918,185 @@ paths:
               schema:
                 $ref: "#/components/schemas/ShoppingSuggestionsResult"
 
+  /plan/autofill:
+    post:
+      operationId: autofillPlan
+      tags: [meals]
+      summary: Fill empty slots of a week from the recipe book
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AutofillInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutofillResult"
+
+  /plan/copy-week:
+    post:
+      operationId: copyPlanWeek
+      tags: [meals]
+      summary: Copy one week's plan into another
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CopyWeekInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MealPlanEntry"
+
+  /plan/to-list:
+    post:
+      operationId: planToList
+      tags: [meals]
+      summary: Put what the week's meals still need on the grocery list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WeekInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ToListResult"
+
+  /recipes/{id}/cooked:
+    post:
+      operationId: markRecipeCooked
+      tags: [recipes]
+      summary: Log a cooked recipe and take the ingredients out of stock
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CookedInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CookedResult"
+
+  /ai/import-recipe:
+    post:
+      operationId: aiImportRecipe
+      tags: [ai]
+      summary: Turn a link, pasted text or a photo of a page into a recipe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportRecipeInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipeDraft"
+
+  /ai/next-allergen:
+    post:
+      operationId: aiNextAllergen
+      tags: [ai]
+      summary: Which food to introduce next for the baby
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NextAllergenInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NextAllergenResult"
+
+  /push/subscribe:
+    post:
+      operationId: pushSubscribe
+      tags: [push]
+      summary: Save this device for notifications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushSubscribeInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PushStatus"
+
+  /push/unsubscribe:
+    post:
+      operationId: pushUnsubscribe
+      tags: [push]
+      summary: Stop notifications on this device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushEndpointInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PushStatus"
+
+  /push/test:
+    post:
+      operationId: pushTest
+      tags: [push]
+      summary: Send a test notification to this device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushEndpointInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PushStatus"
+
   /pantry/quick-add:
     post:
       operationId: quickAddFoods
@@ -1503,6 +1682,8 @@ components:
           type: boolean
         isCooked:
           type: boolean
+        recipeId:
+          type: ["integer", "null"]
       required:
         - id
         - weekStart
@@ -1567,6 +1748,8 @@ components:
             type: string
         isBatchCook:
           type: boolean
+        recipeId:
+          type: ["integer", "null"]
       required:
         - weekStart
         - dayOfWeek
@@ -1614,6 +1797,8 @@ components:
           type: boolean
         deductFromPantry:
           type: boolean
+        recipeId:
+          type: ["integer", "null"]
 
     GeneratePlanInput:
       type: object
@@ -2227,6 +2412,8 @@ components:
           enum: [fridge_top, fridge_middle, fridge_crisper, fridge_door, freezer, pantry_shelf, counter, baby_station]
         expiresInDays:
           type: ["integer", "null"]
+        price:
+          type: ["number", "null"]
       required: [name, quantity, unit, category, storageLocation, expiresInDays]
 
     ParsedFoodResult:
@@ -2236,7 +2423,183 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ParsedFood"
+        storeName:
+          type: ["string", "null"]
       required: [items]
+
+    AutofillInput:
+      type: object
+      properties:
+        weekStart:
+          type: string
+        mealTypes:
+          type: array
+          items:
+            type: string
+            enum: [breakfast, lunch, dinner]
+        fromToday:
+          type: boolean
+        allowNew:
+          type: boolean
+      required: [weekStart]
+
+    AutofillResult:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/MealPlanEntry"
+        aiUsed:
+          type: boolean
+        newRecipes:
+          type: integer
+      required: [entries, aiUsed, newRecipes]
+
+    CopyWeekInput:
+      type: object
+      properties:
+        fromWeek:
+          type: string
+        toWeek:
+          type: string
+      required: [fromWeek, toWeek]
+
+    WeekInput:
+      type: object
+      properties:
+        weekStart:
+          type: string
+      required: [weekStart]
+
+    ToListResult:
+      type: object
+      properties:
+        added:
+          type: array
+          items:
+            type: string
+      required: [added]
+
+    CookedInput:
+      type: object
+      properties:
+        servings:
+          type: integer
+        memberIds:
+          type: array
+          items:
+            type: integer
+        mealType:
+          type: string
+          enum: [breakfast, lunch, dinner, snack]
+        date:
+          type: string
+        time:
+          type: string
+        entryId:
+          type: ["integer", "null"]
+      required: [memberIds, mealType]
+
+    DeductedItem:
+      type: object
+      properties:
+        productId:
+          type: integer
+        name:
+          type: string
+        amount:
+          type: number
+        unit:
+          type: string
+        left:
+          type: number
+      required: [productId, name, amount, unit, left]
+
+    CookedResult:
+      type: object
+      properties:
+        deducted:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeductedItem"
+        unmatched:
+          type: array
+          items:
+            type: string
+        products:
+          type: array
+          items:
+            $ref: "#/components/schemas/PantryProduct"
+      required: [deducted, unmatched, products]
+
+    ImportRecipeInput:
+      type: object
+      properties:
+        url:
+          type: string
+        text:
+          type: string
+        imageBase64:
+          type: string
+        imageType:
+          type: string
+
+    NextAllergenInput:
+      type: object
+      properties:
+        memberId:
+          type: integer
+      required: [memberId]
+
+    AllergenSuggestion:
+      type: object
+      properties:
+        allergen:
+          type: string
+        how:
+          type: string
+      required: [allergen, how]
+
+    NextAllergenResult:
+      type: object
+      properties:
+        suggestions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AllergenSuggestion"
+      required: [suggestions]
+
+    PushSubscribeInput:
+      type: object
+      properties:
+        endpoint:
+          type: string
+        p256dh:
+          type: string
+        auth:
+          type: string
+        hour:
+          type: integer
+        memberName:
+          type: string
+      required: [endpoint, p256dh, auth]
+
+    PushEndpointInput:
+      type: object
+      properties:
+        endpoint:
+          type: string
+      required: [endpoint]
+
+    PushStatus:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        sent:
+          type: boolean
+      required: [enabled]
 
     QuickAddInput:
       type: object
@@ -2245,6 +2608,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ParsedFood"
+        storeName:
+          type: ["string", "null"]
       required: [items]
 
     ShoppingSuggestion:

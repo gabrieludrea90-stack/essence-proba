@@ -9,4 +9,6 @@ import type { ParsedFood } from './parsedFood';
 
 export interface ParsedFoodResult {
   items: ParsedFood[];
+  /** @nullable */
+  storeName?: string | null;
 }

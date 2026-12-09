@@ -7,6 +7,8 @@ import mealsRouter from "./meals";
 import groceryRouter from "./grocery";
 import dashboardRouter from "./dashboard";
 import kitchenRouter from "./kitchen";
+import planRouter from "./plan";
+import pushRouter from "./push";
 
 const router: IRouter = Router();
 
@@ -18,5 +20,7 @@ router.use(mealsRouter);
 router.use(groceryRouter);
 router.use(dashboardRouter);
 router.use(kitchenRouter);
+router.use(planRouter);
+router.use(pushRouter);
 
 export default router;

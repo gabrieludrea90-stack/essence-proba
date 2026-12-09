@@ -29,4 +29,6 @@ export interface MealPlanEntry {
   usesExpiringItems: string[];
   isBatchCook: boolean;
   isCooked: boolean;
+  /** @nullable */
+  recipeId?: number | null;
 }

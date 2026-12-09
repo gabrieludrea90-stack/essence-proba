@@ -1,348 +1,274 @@
-import { useEffect, useRef, useState } from "react";
-import { Plus, Pencil, Trash2, Baby, Clock, Flame, ShieldCheck, Eye, ShieldAlert, Users, Globe, Save } from "lucide-react";
+// Familie: who eats, Iosif's new foods, the house rules the assistant follows, notifications, the account.
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Plus, ChevronRight, Sparkles, Loader2, Bell, LogOut } from "lucide-react";
 import {
-  useListMembers, getListMembersQueryKey, useGetMember, getGetMemberQueryKey, useCreateMember, useUpdateMember, useDeleteMember,
-  useListBabyAllergens, getListBabyAllergensQueryKey, useCreateBabyAllergen, useUpdateBabyAllergen, useDeleteBabyAllergen,
-  useUpdateHouseholdSettings, getGetHouseholdSettingsQueryKey,
-  type HouseholdMember, type MemberInputRole, type MemberInputFeedingStage, type BabyAllergenLog, type AllergenLogInputReactionStatus,
+  type HouseholdMember, type BabyAllergenLog, type AllergenSuggestion,
+  useListMembers, useCreateMember, useUpdateMember, useDeleteMember,
+  useListBabyAllergens, useCreateBabyAllergen, useUpdateBabyAllergen, useDeleteBabyAllergen,
+  useGetHouseholdSettings, useUpdateHouseholdSettings, useAiNextAllergen,
 } from "@workspace/api-client-react";
-import { useI18n, type Lang } from "@/lib/i18n";
-import { Avatar, DAYS, EmptyState, ErrorState, PageHeader, Pill, SectionTitle, SkeletonRows, splitList, toISODate, useInvalidate } from "@/lib/kit";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Page, Section, ListSkeleton } from "@/components/page";
+import { DetailSheet, Field } from "@/components/detail-sheet";
+import { NativeSelect } from "@/components/product-forms";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
+import { useKitchen } from "@/components/kitchen";
+import { supabase, LOCAL } from "@/lib/backend";
+import { aiErrorText, isoDay } from "@/lib/kitchen";
+import { ALLERGEN_STATUS, ALLERGEN_TONE, ROLE, count, dayWord, lei } from "@/lib/ro";
+import { currentSubscription, disablePush, enablePush, pushBlocker, testPush } from "@/lib/push";
 
-const COLORS = ["#3f6b4f", "#c8603d", "#d9a53a", "#4f7a8c", "#8a5a6e", "#6b5a3f"];
-const ROLES: MemberInputRole[] = ["student", "adult", "child", "baby"];
-const STAGES = ["purees_6_8m", "mashed_finger_9_11m", "toddler_table_12_24m"] as const;
-const REACTIONS: AllergenLogInputReactionStatus[] = ["no_reaction", "mild_watch", "reaction_avoid"];
-const REACTION_STYLE: Record<string, { cls: string; icon: typeof ShieldCheck }> = {
-  no_reaction: { cls: "bg-secondary text-secondary-foreground", icon: ShieldCheck },
-  mild_watch: { cls: "bg-accent/35 text-accent-foreground", icon: Eye },
-  reaction_avoid: { cls: "bg-destructive text-destructive-foreground", icon: ShieldAlert },
-};
+const COLORS = ["#2f6b4f", "#c2416b", "#d99a1e", "#3d6fb5", "#8a5cc2", "#c0582d"];
+const split = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
 export default function HouseholdPage() {
-  const { t } = useI18n();
-  const { data: members, isLoading, isError, refetch } = useListMembers({ query: { queryKey: getListMembersQueryKey() } });
-  const [editId, setEditId] = useState<number | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
+  const { data: members, isLoading } = useListMembers();
+  const { data: settings } = useGetHouseholdSettings();
+  const [member, setMember] = useState<HouseholdMember | "new" | null>(null);
+  const [rules, setRules] = useState(false);
   const babies = (members ?? []).filter((m) => m.role === "baby");
+  useEffect(() => { if (location.hash === "#iosif") setTimeout(() => document.getElementById("iosif")?.scrollIntoView({ behavior: "smooth" }), 300); }, [isLoading]);
 
   return (
-    <div className="space-y-10">
-      <PageHeader eyebrow={t("nav.family")} title={t("family.title")} sub={t("family.sub")} />
-
-      <section>
-        <SectionTitle title={t("family.members")} icon={<Users className="h-5 w-5 text-primary" />}
-          action={<Button size="sm" className="rounded-full" onClick={() => { setEditId(null); setFormOpen(true); }} data-testid="button-add-member"><Plus className="h-4 w-4" />{t("family.addMember")}</Button>} />
-        {isLoading ? <SkeletonRows n={3} h="h-28" /> : isError ? <ErrorState onRetry={() => refetch()} /> : !members?.length ? (
-          <EmptyState icon={<Users className="h-7 w-7" />} title={t("family.noMembers")} />
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {members.map((m) => <MemberCard key={m.id} m={m} onEdit={() => { setEditId(m.id); setFormOpen(true); }} />)}
+    <Page title="Familie" sub={settings?.householdName} back={{ href: "/", label: "Azi" }}>
+      <Section title="Cine mănâncă">
+        {isLoading ? <ListSkeleton rows={3} /> : (
+          <div className="group-list" style={{ ["--sep" as string]: "40px" }}>
+            {(members ?? []).map((m) => (
+              <button key={m.id} className="row" onClick={() => setMember(m)}>
+                <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: m.avatarColor }} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[16px]">{m.name}</span>
+                  <span className="block truncate text-[13px] text-muted-foreground">{[m.role === "baby" && m.babyAgeMonths != null ? `${m.babyAgeMonths} luni` : ROLE[m.role], ...m.dietaryRestrictions, ...m.allergies.map((a) => `alergic la ${a}`)].filter(Boolean).join(" · ")}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />
+              </button>
+            ))}
+            <button className="row text-[16px] text-primary" onClick={() => setMember("new")}><Plus className="h-5 w-5" />Adaugă pe cineva</button>
           </div>
         )}
-      </section>
+      </Section>
 
-      <AllergenTracker babies={babies} />
-      <SettingsPanel />
+      {babies.map((b) => <BabySection key={b.id} baby={b} />)}
 
-      <Dialog open={formOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="max-h-[92dvh] max-w-lg overflow-y-auto rounded-3xl">
-          {formOpen && (editId ? <EditMemberLoader id={editId} onDone={() => setFormOpen(false)} /> : <MemberForm member={null} onDone={() => setFormOpen(false)} />)}
-        </DialogContent>
-      </Dialog>
-    </div>
+      <Section title="Regulile casei" hint="Asistentul le respectă în idei, în plan și în rețetele scrise de el.">
+        <button className="surface row-press block w-full px-4 py-3.5 text-left" onClick={() => setRules(true)}>
+          <span className="line-clamp-3 text-[15px] leading-relaxed">{settings?.principles || "Scrie ce contează la voi: zile de post, ce evitați, ce preferați."}</span>
+          <span className="mt-1.5 block text-[15px] font-medium text-primary">Modifică</span>
+        </button>
+      </Section>
+
+      <Notifications />
+
+      <Section title="Cont">
+        <div className="group-list">
+          {settings && <BudgetRow budget={settings.weeklyBudget} />}
+          {!LOCAL && <button className="row text-[16px] text-destructive" onClick={() => supabase.auth.signOut()}><LogOut className="h-5 w-5" />Ieși din cont</button>}
+        </div>
+      </Section>
+
+      <MemberSheet member={member} onClose={() => setMember(null)} />
+      <RulesSheet open={rules} onOpenChange={setRules} text={settings?.principles ?? ""} name={settings?.householdName ?? ""} />
+    </Page>
   );
 }
 
-function MemberCard({ m, onEdit }: { m: HouseholdMember; onEdit: () => void }) {
-  const { t, label } = useI18n();
-  const del = useDeleteMember();
-  const invalidate = useInvalidate();
-  const [confirm, setConfirm] = useState(false);
-  const isBaby = m.role === "baby";
-  const tags: [string[], string][] = [
-    [m.allergies, "bg-destructive/10 text-destructive"],
-    [m.dietaryRestrictions, "bg-secondary text-secondary-foreground"],
-    [m.favoriteCuisines, "bg-muted text-foreground"],
-  ];
+function BabySection({ baby }: { baby: HouseholdMember }) {
+  const { data: logs } = useListBabyAllergens({ memberId: baby.id });
+  const [log, setLog] = useState<BabyAllergenLog | "new" | null>(null);
+  const [ideas, setIdeas] = useState<AllergenSuggestion[] | null>(null);
+  const ask = useAiNextAllergen();
+  const run = async () => { try { setIdeas((await ask.mutateAsync({ data: { memberId: baby.id } })).suggestions); } catch (e) { toast(aiErrorText(e)); } };
+  const sorted = [...(logs ?? [])].sort((a, b) => b.introducedAt.localeCompare(a.introducedAt));
   return (
-    <article className={cn("ticket p-4", isBaby && "border-accent/60 bg-[hsl(42_80%_96%)]")} data-testid={`card-member-${m.id}`}>
-      <div className="flex items-start gap-3">
-        <Avatar name={m.name} color={m.avatarColor} size={44} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h3 className="truncate text-lg font-semibold">{m.name}</h3>
-            <span className={cn("chip", isBaby ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground")}>{isBaby && <Baby />}{label("role", m.role)}</span>
+    <Section title={`Alimente noi pentru ${baby.name}`} className="scroll-mt-20">
+      <div id="iosif" />
+      <div className="group-list" style={{ ["--sep" as string]: "40px" }}>
+        {sorted.map((l) => (
+          <button key={l.id} className="row" onClick={() => setLog(l)}>
+            <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: ALLERGEN_TONE[l.reactionStatus] }} aria-label={ALLERGEN_STATUS[l.reactionStatus]} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[16px]">{l.allergen}</span>
+              <span className="block truncate text-[13px] text-muted-foreground">{count(l.exposureCount, "dată", "ori")} · din {dayWord(l.introducedAt)} · {ALLERGEN_STATUS[l.reactionStatus].toLowerCase()}</span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />
+          </button>
+        ))}
+        <button className="row text-[16px] text-primary" onClick={() => setLog("new")}><Plus className="h-5 w-5" />Notează un aliment nou</button>
+      </div>
+      <div className="surface mt-3 p-4">
+        {!ideas ? (
+          <button className="flex w-full items-center gap-3 text-left" onClick={run} disabled={ask.isPending}>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-secondary text-secondary-foreground">{ask.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}</span>
+            <span className="flex-1"><span className="block text-[16px] font-medium">Ce urmează?</span><span className="block text-[13px] text-muted-foreground">Următorii alergeni de dat, cu ce aveți acasă</span></span>
+          </button>
+        ) : (
+          <div className="space-y-3">
+            {ideas.map((s) => <div key={s.allergen}><div className="text-[16px] font-semibold">{s.allergen}</div><p className="text-[15px] leading-relaxed text-muted-foreground">{s.how}</p></div>)}
+            <p className="text-[13px] text-muted-foreground">Un aliment nou pe rând, dimineața, ca să vedeți cum reacționează. La orice semn de alergie, medicul pediatru.</p>
           </div>
-          {isBaby ? (
-            <div className="text-sm text-muted-foreground">{m.babyAgeMonths != null && t("family.months", { n: m.babyAgeMonths })}{m.feedingStage && ` · ${label("stage", m.feedingStage)}`}</div>
-          ) : m.dailyCalorieTarget ? (
-            <div className="inline-flex items-center gap-1 text-sm text-muted-foreground"><Flame className="h-3.5 w-3.5" />{t("family.kcalDay", { n: m.dailyCalorieTarget })}</div>
-          ) : null}
-        </div>
-        <div className="flex gap-1">
-          <button onClick={onEdit} className="grid h-8 w-8 place-items-center rounded-full hover:bg-muted" data-testid={`button-edit-member-${m.id}`} aria-label={t("common.edit")}><Pencil className="h-3.5 w-3.5" /></button>
-          <button onClick={() => setConfirm(true)} className="grid h-8 w-8 place-items-center rounded-full text-destructive hover:bg-muted" data-testid={`button-delete-member-${m.id}`} aria-label={t("common.delete")}><Trash2 className="h-3.5 w-3.5" /></button>
-        </div>
+        )}
       </div>
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {tags.flatMap(([list, cls]) => list.map((x) => <span key={cls + x} className={cn("chip", cls)}>{x}</span>))}
-        {m.dislikes.map((x) => <span key={"d" + x} className="chip border border-dashed border-border text-muted-foreground line-through">{x}</span>)}
-      </div>
-      {m.scheduleNote && <p className="mt-2.5 flex gap-1.5 text-xs text-muted-foreground"><Clock className="mt-px h-3.5 w-3.5 shrink-0" />{m.scheduleNote}</p>}
-      <Dialog open={confirm} onOpenChange={setConfirm}>
-        <DialogContent className="max-w-sm rounded-3xl">
-          <DialogHeader><DialogTitle className="font-display">{t("common.confirmDelete")}</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">{m.name} — {t("common.confirmDeleteBody")}</p>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" className="rounded-full" onClick={() => setConfirm(false)}>{t("common.cancel")}</Button>
-            <Button variant="destructive" className="rounded-full" disabled={del.isPending} data-testid="button-confirm-delete-member"
-              onClick={() => del.mutate({ id: m.id }, { onSuccess: () => { invalidate(getListMembersQueryKey(), getListBabyAllergensQueryKey()); setConfirm(false); } })}>{t("common.delete")}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </article>
+      <AllergenSheet log={log} memberId={baby.id} onClose={() => setLog(null)} />
+    </Section>
   );
 }
 
-function EditMemberLoader({ id, onDone }: { id: number; onDone: () => void }) {
-  const { data, isLoading } = useGetMember(id, { query: { enabled: !!id, queryKey: getGetMemberQueryKey(id) } });
-  if (isLoading || !data) return <SkeletonRows n={4} h="h-12" />;
-  return <MemberForm member={data} onDone={onDone} />;
-}
-
-function MemberForm({ member, onDone }: { member: HouseholdMember | null; onDone: () => void }) {
-  const { t, label } = useI18n();
-  const create = useCreateMember();
-  const update = useUpdateMember();
-  const invalidate = useInvalidate();
-  const [f, setF] = useState({
-    name: member?.name ?? "", role: (member?.role ?? "adult") as MemberInputRole, avatarColor: member?.avatarColor ?? COLORS[0],
-    dietaryRestrictions: (member?.dietaryRestrictions ?? []).join(", "), allergies: (member?.allergies ?? []).join(", "),
-    dislikes: (member?.dislikes ?? []).join(", "), favoriteCuisines: (member?.favoriteCuisines ?? []).join(", "),
-    dailyCalorieTarget: member?.dailyCalorieTarget != null ? String(member.dailyCalorieTarget) : "", scheduleNote: member?.scheduleNote ?? "",
-    babyAgeMonths: member?.babyAgeMonths != null ? String(member.babyAgeMonths) : "", feedingStage: (member?.feedingStage ?? "purees_6_8m") as NonNullable<MemberInputFeedingStage>,
-  });
-  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
-  const isBaby = f.role === "baby";
-  const pending = create.isPending || update.isPending;
-  const submit = () => {
-    if (!f.name.trim()) return;
-    const body = {
-      name: f.name.trim(), role: f.role, avatarColor: f.avatarColor,
-      dietaryRestrictions: splitList(f.dietaryRestrictions), allergies: splitList(f.allergies), dislikes: splitList(f.dislikes), favoriteCuisines: splitList(f.favoriteCuisines),
-      dailyCalorieTarget: f.dailyCalorieTarget ? Number(f.dailyCalorieTarget) : null, scheduleNote: f.scheduleNote || null,
-      babyAgeMonths: isBaby && f.babyAgeMonths ? Number(f.babyAgeMonths) : null, feedingStage: isBaby ? f.feedingStage : null,
-    };
-    const done = { onSuccess: () => { invalidate(getListMembersQueryKey(), ...(member ? [getGetMemberQueryKey(member.id)] : [])); onDone(); } };
-    if (member) update.mutate({ id: member.id, data: body }, done);
-    else create.mutate({ data: body }, done);
+function AllergenSheet({ log, memberId, onClose }: { log: BabyAllergenLog | "new" | null; memberId: number; onClose: () => void }) {
+  const k = useKitchen();
+  const create = useCreateBabyAllergen();
+  const update = useUpdateBabyAllergen();
+  const del = useDeleteBabyAllergen();
+  const [f, setF] = useState({ allergen: "", date: isoDay(), status: "no_reaction", notes: "", exposures: 1 });
+  const [last, setLast] = useState(log);
+  if (log && log !== last) {
+    setLast(log);
+    setF(log === "new" ? { allergen: "", date: isoDay(), status: "no_reaction", notes: "", exposures: 1 }
+      : { allergen: log.allergen, date: log.introducedAt, status: log.reactionStatus, notes: log.notes ?? "", exposures: log.exposureCount });
+  }
+  const cur = log ?? last;
+  const save = async () => {
+    if (cur === "new") await create.mutateAsync({ data: { memberId, allergen: f.allergen.trim(), introducedAt: f.date, reactionStatus: f.status as "no_reaction", notes: f.notes || null, exposureCount: 1 } });
+    else if (cur) await update.mutateAsync({ id: cur.id, data: { reactionStatus: f.status as "no_reaction", notes: f.notes || null, exposureCount: f.exposures } });
+    k.refresh(); onClose();
   };
-  const listField = (k: "dietaryRestrictions" | "allergies" | "dislikes" | "favoriteCuisines", lbl: string) => (
-    <div><Label>{lbl}</Label><Input value={f[k]} onChange={(e) => set(k, e.target.value)} placeholder={t("family.commaHint")} data-testid={`input-member-${k}`} /></div>
-  );
+  const remove = async () => { if (cur && cur !== "new") { await del.mutateAsync({ id: cur.id }); k.refresh(); onClose(); toast(`Șters: ${cur.allergen}`); } };
   return (
-    <>
-      <DialogHeader><DialogTitle className="font-display text-2xl">{member ? t("family.editMember") : t("family.addMember")}</DialogTitle></DialogHeader>
-      <div className="grid gap-3">
-        <div><Label>{t("common.name")}</Label><Input value={f.name} onChange={(e) => set("name", e.target.value)} data-testid="input-member-name" /></div>
-        <div><Label>{t("family.role")}</Label>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">{ROLES.map((r) => <Pill key={r} active={f.role === r} onClick={() => set("role", r)} testId={`pill-role-${r}`}>{label("role", r)}</Pill>)}</div>
-        </div>
-        <div><Label>{t("family.color")}</Label>
-          <div className="mt-1.5 flex gap-2">{COLORS.map((c) => (
-            <button key={c} type="button" onClick={() => set("avatarColor", c)} className={cn("h-8 w-8 rounded-full ring-offset-2 ring-offset-background", f.avatarColor === c && "ring-2 ring-foreground")} style={{ background: c }} data-testid={`button-color-${c}`} aria-label={c} />
-          ))}</div>
-        </div>
-        {isBaby && (
-          <div className="grid grid-cols-2 gap-3 rounded-2xl bg-accent/15 p-3">
-            <div><Label>{t("family.babyAge")}</Label><Input type="number" inputMode="numeric" min={6} max={24} value={f.babyAgeMonths} onChange={(e) => set("babyAgeMonths", e.target.value)} data-testid="input-member-babyage" /></div>
-            <div><Label>{t("family.stage")}</Label>
-              <Select value={f.feedingStage} onValueChange={(v) => set("feedingStage", v as typeof f.feedingStage)}>
-                <SelectTrigger data-testid="select-member-stage"><SelectValue /></SelectTrigger>
-                <SelectContent>{STAGES.map((s) => <SelectItem key={s} value={s}>{label("stage", s)}</SelectItem>)}</SelectContent>
-              </Select>
+    <DetailSheet open={!!log} onOpenChange={(o) => !o && onClose()} title={cur === "new" ? "Aliment nou" : cur?.allergen ?? ""}
+      left={<button className="text-[17px] text-primary" onClick={onClose}>Renunță</button>}
+      right={<button className="text-[17px] font-semibold text-primary" onClick={save} disabled={!f.allergen.trim()}>Salvează</button>}>
+      <div className="space-y-5 pt-2">
+        {cur === "new" && <Field label="Aliment"><Input value={f.allergen} onChange={(e) => setF({ ...f, allergen: e.target.value })} placeholder="ex. ou, arahide, susan" autoFocus /></Field>}
+        {cur === "new" && <Field label="Prima dată"><Input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>}
+        {cur !== "new" && (
+          <div className="surface flex items-center justify-between px-4 py-3">
+            <span className="text-[16px]">De câte ori</span>
+            <div className="flex items-center gap-3">
+              <button className="h-9 w-9 rounded-full bg-muted text-[18px]" onClick={() => setF({ ...f, exposures: Math.max(1, f.exposures - 1) })} aria-label="Mai puțin">−</button>
+              <span className="w-6 text-center text-[17px] font-semibold tabular">{f.exposures}</span>
+              <button className="h-9 w-9 rounded-full bg-primary text-[18px] text-primary-foreground" onClick={() => setF({ ...f, exposures: f.exposures + 1 })} aria-label="Încă o dată">+</button>
             </div>
           </div>
         )}
-        {listField("allergies", t("family.allergies"))}
-        {listField("dietaryRestrictions", t("family.diet"))}
-        {listField("dislikes", t("family.dislikes"))}
-        {listField("favoriteCuisines", t("family.cuisines"))}
-        {!isBaby && <div><Label>{t("family.kcal")}</Label><Input type="number" inputMode="numeric" value={f.dailyCalorieTarget} onChange={(e) => set("dailyCalorieTarget", e.target.value)} data-testid="input-member-kcal" /></div>}
-        <div><Label>{t("family.schedule")}</Label><Textarea rows={2} value={f.scheduleNote} onChange={(e) => set("scheduleNote", e.target.value)} data-testid="input-member-schedule" /></div>
+        <Field label="Cum a reacționat"><NativeSelect value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>{Object.entries(ALLERGEN_STATUS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</NativeSelect></Field>
+        <Field label="Notă"><Textarea rows={3} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="ce i-ați dat, în ce formă" /></Field>
+        {cur !== "new" && <div className="group-list"><button className="row text-[16px] text-destructive" onClick={remove}>Șterge</button></div>}
       </div>
-      <DialogFooter className="gap-2">
-        <Button variant="outline" className="rounded-full" onClick={onDone}>{t("common.cancel")}</Button>
-        <Button className="rounded-full" onClick={submit} disabled={pending || !f.name.trim()} data-testid="button-save-member">{pending ? t("common.saving") : t("common.save")}</Button>
-      </DialogFooter>
+    </DetailSheet>
+  );
+}
+
+function MemberSheet({ member, onClose }: { member: HouseholdMember | "new" | null; onClose: () => void }) {
+  const k = useKitchen();
+  const create = useCreateMember();
+  const update = useUpdateMember();
+  const del = useDeleteMember();
+  const empty = { name: "", role: "adult", color: COLORS[3], months: "", restrictions: "", allergies: "", dislikes: "", note: "" };
+  const [f, setF] = useState(empty);
+  const [last, setLast] = useState(member);
+  if (member && member !== last) {
+    setLast(member);
+    setF(member === "new" ? empty : { name: member.name, role: member.role === "student" ? "adult" : member.role, color: member.avatarColor, months: member.babyAgeMonths != null ? String(member.babyAgeMonths) : "",
+      restrictions: member.dietaryRestrictions.join(", "), allergies: member.allergies.join(", "), dislikes: member.dislikes.join(", "), note: member.scheduleNote ?? "" });
+  }
+  const cur = member ?? last;
+  const save = async () => {
+    const data = { name: f.name.trim(), role: f.role as "adult", avatarColor: f.color, babyAgeMonths: f.role === "baby" && f.months ? Number(f.months) : null,
+      dietaryRestrictions: split(f.restrictions), allergies: split(f.allergies), dislikes: split(f.dislikes), scheduleNote: f.note.trim() || null };
+    if (cur === "new") await create.mutateAsync({ data }); else if (cur) await update.mutateAsync({ id: cur.id, data });
+    k.refresh(); onClose();
+  };
+  const remove = async () => { if (cur && cur !== "new") { await del.mutateAsync({ id: cur.id }); k.refresh(); onClose(); toast(`Șters: ${cur.name}`); } };
+  return (
+    <DetailSheet open={!!member} onOpenChange={(o) => !o && onClose()} title={cur === "new" ? "Persoană nouă" : cur?.name ?? ""} tall
+      left={<button className="text-[17px] text-primary" onClick={onClose}>Renunță</button>}
+      right={<button className="text-[17px] font-semibold text-primary" onClick={save} disabled={!f.name.trim()}>Salvează</button>}>
+      <div className="space-y-5 pt-2">
+        <Field label="Nume"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoCapitalize="words" /></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Vârstă"><NativeSelect value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option value="adult">Adult</option><option value="child">Copil</option><option value="baby">Copil mic</option></NativeSelect></Field>
+          {f.role === "baby" && <Field label="Luni"><Input inputMode="numeric" value={f.months} onChange={(e) => setF({ ...f, months: e.target.value.replace(/\D/g, "") })} /></Field>}
+        </div>
+        <div><div className="mb-2 px-1 text-[13px] font-medium text-muted-foreground">Culoare</div>
+          <div className="flex gap-3">{COLORS.map((c) => <button key={c} onClick={() => setF({ ...f, color: c })} aria-label={`Culoarea ${c}`} className="h-9 w-9 rounded-full ring-offset-2 ring-offset-background" style={{ background: c, boxShadow: f.color === c ? `0 0 0 2px hsl(var(--background)), 0 0 0 4px ${c}` : undefined }} />)}</div></div>
+        <Field label="Ce evită" hint="Despărțite prin virgulă"><Input value={f.restrictions} onChange={(e) => setF({ ...f, restrictions: e.target.value })} placeholder="ex. fără prăjeli, puțin zahăr" /></Field>
+        <Field label="Alergii"><Input value={f.allergies} onChange={(e) => setF({ ...f, allergies: e.target.value })} placeholder="niciuna" /></Field>
+        <Field label="Nu-i place"><Input value={f.dislikes} onChange={(e) => setF({ ...f, dislikes: e.target.value })} /></Field>
+        <Field label="Program sau notă"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="ex. post miercurea și vinerea" /></Field>
+        {cur !== "new" && <div className="group-list"><button className="row text-[16px] text-destructive" onClick={remove}>Șterge persoana</button></div>}
+      </div>
+    </DetailSheet>
+  );
+}
+
+function RulesSheet({ open, onOpenChange, text, name }: { open: boolean; onOpenChange: (o: boolean) => void; text: string; name: string }) {
+  const k = useKitchen();
+  const update = useUpdateHouseholdSettings();
+  const [v, setV] = useState(text);
+  const [n, setN] = useState(name);
+  useEffect(() => { if (open) { setV(text); setN(name); } }, [open, text, name]);
+  const save = async () => { await update.mutateAsync({ data: { principles: v.trim(), householdName: n.trim() || name } }); k.refresh(); onOpenChange(false); };
+  return (
+    <DetailSheet open={open} onOpenChange={onOpenChange} title="Regulile casei" tall
+      left={<button className="text-[17px] text-primary" onClick={() => onOpenChange(false)}>Renunță</button>}
+      right={<button className="text-[17px] font-semibold text-primary" onClick={save}>Salvează</button>}>
+      <div className="space-y-5 pt-2">
+        <Field label="Numele bucătăriei"><Input value={n} onChange={(e) => setN(e.target.value)} /></Field>
+        <Field label="Reguli" hint="Scrise liber, cum le-ai spune cuiva care gătește pentru voi."><Textarea rows={10} value={v} onChange={(e) => setV(e.target.value)} /></Field>
+      </div>
+    </DetailSheet>
+  );
+}
+
+function BudgetRow({ budget }: { budget: number }) {
+  const k = useKitchen();
+  const update = useUpdateHouseholdSettings();
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState(String(budget));
+  const save = async () => { await update.mutateAsync({ data: { weeklyBudget: Number(v) || budget } }); k.refresh(); setOpen(false); };
+  return (
+    <>
+      <button className="row justify-between text-[16px]" onClick={() => { setV(String(budget)); setOpen(true); }}><span>Buget pe săptămână</span><span className="text-muted-foreground">{lei(budget)}</span></button>
+      <DetailSheet open={open} onOpenChange={setOpen} title="Buget pe săptămână" footer={<Button size="lg" className="w-full" onClick={save}>Salvează</Button>}>
+        <div className="pt-1"><Input inputMode="numeric" value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, ""))} autoFocus /><p className="mt-2 px-1 text-[13px] text-muted-foreground">Lista arată cât costă ce e de luat, față de suma asta.</p></div>
+      </DetailSheet>
     </>
   );
 }
 
-function AllergenTracker({ babies }: { babies: HouseholdMember[] }) {
-  const { t, label, date } = useI18n();
-  const [babyId, setBabyId] = useState<number | null>(null);
-  const activeId = babyId ?? babies[0]?.id ?? null;
-  const params = activeId ? { memberId: activeId } : undefined;
-  const { data, isLoading, isError, refetch } = useListBabyAllergens(params, { query: { enabled: !!activeId, queryKey: getListBabyAllergensQueryKey(params) } });
-  const upd = useUpdateBabyAllergen();
-  const del = useDeleteBabyAllergen();
-  const invalidate = useInvalidate();
-  const [open, setOpen] = useState(false);
-  const done = { onSuccess: () => invalidate(getListBabyAllergensQueryKey()) };
-
+function Notifications() {
+  const [on, setOn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [hour, setHour] = useState(() => Number(localStorage.getItem("mancare-push-hour") ?? 9));
+  const blocker = pushBlocker();
+  useEffect(() => { currentSubscription().then((s) => setOn(!!s)); }, []);
+  const toggle = async (v: boolean) => {
+    setBusy(true);
+    try {
+      if (v) { await enablePush(hour); setOn(true); toast("Notificările sunt pornite"); } else { await disablePush(); setOn(false); }
+    } catch { toast(Notification.permission === "denied" ? "Notificările sunt oprite din Configurări." : "Notificările nu au putut porni. Încearcă din nou."); }
+    setBusy(false);
+  };
+  const changeHour = async (h: number) => { setHour(h); localStorage.setItem("mancare-push-hour", String(h)); if (on) await enablePush(h).catch(() => {}); };
   return (
-    <section>
-      <SectionTitle title={t("allergen.title")} sub={t("allergen.sub")} icon={<Baby className="h-5 w-5 text-[hsl(var(--honey))]" />}
-        action={activeId ? <Button size="sm" className="rounded-full bg-[hsl(var(--honey))] text-accent-foreground hover:bg-[hsl(var(--honey))]/90" onClick={() => setOpen(true)} data-testid="button-add-allergen"><Plus className="h-4 w-4" />{t("allergen.add")}</Button> : undefined} />
-      {babies.length === 0 ? <EmptyState icon={<Baby className="h-7 w-7" />} title={t("allergen.needBaby")} /> : (
-        <>
-          {babies.length > 1 && (
-            <div className="mb-3 flex gap-2">{babies.map((b) => <Pill key={b.id} active={activeId === b.id} onClick={() => setBabyId(b.id)} testId={`pill-baby-${b.id}`}>{b.name}</Pill>)}</div>
-          )}
-          {isLoading ? <SkeletonRows n={3} h="h-16" /> : isError ? <ErrorState onRetry={() => refetch()} /> : !data?.length ? (
-            <EmptyState icon={<ShieldCheck className="h-7 w-7" />} title={t("allergen.empty")} />
-          ) : (
-            <div className="ticket divide-y divide-border overflow-hidden">
-              {data.map((a: BabyAllergenLog) => {
-                const st = REACTION_STYLE[a.reactionStatus];
-                const Icon = st.icon;
-                return (
-                  <div key={a.id} className="flex flex-wrap items-center gap-3 px-4 py-3" data-testid={`row-allergen-${a.id}`}>
-                    <div className="min-w-0 flex-1">
-                      <div className="font-semibold">{a.allergen}</div>
-                      <div className="text-xs text-muted-foreground">{t("allergen.introduced")} {date(a.introducedAt)} · {a.textureServed}{a.notes ? ` · ${a.notes}` : ""}</div>
-                    </div>
-                    <Select value={a.reactionStatus} onValueChange={(v) => upd.mutate({ id: a.id, data: { reactionStatus: v as AllergenLogInputReactionStatus } }, done)}>
-                      <SelectTrigger className={cn("h-8 w-auto gap-1.5 rounded-full border-0 px-3 text-xs font-semibold", st.cls)} data-testid={`select-reaction-${a.id}`}>
-                        <Icon className="h-3.5 w-3.5" /><SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>{REACTIONS.map((r) => <SelectItem key={r} value={r}>{label("reaction", r)}</SelectItem>)}</SelectContent>
-                    </Select>
-                    <div className="flex items-center gap-1 rounded-full border border-border bg-card p-0.5">
-                      <span className="px-2 text-xs font-semibold tabular">{t("allergen.exposures", { n: a.exposureCount })}</span>
-                      <button onClick={() => upd.mutate({ id: a.id, data: { exposureCount: a.exposureCount + 1 } }, done)} disabled={upd.isPending}
-                        className="grid h-7 w-7 place-items-center rounded-full bg-primary text-primary-foreground" data-testid={`button-exposure-${a.id}`} aria-label="+1"><Plus className="h-3.5 w-3.5" /></button>
-                    </div>
-                    <button onClick={() => del.mutate({ id: a.id }, done)} className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:text-destructive" data-testid={`button-delete-allergen-${a.id}`} aria-label={t("common.delete")}><Trash2 className="h-3.5 w-3.5" /></button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </>
-      )}
-      {activeId && <AllergenDialog open={open} onOpenChange={setOpen} memberId={activeId} />}
-    </section>
-  );
-}
-
-function AllergenDialog({ open, onOpenChange, memberId }: { open: boolean; onOpenChange: (o: boolean) => void; memberId: number }) {
-  const { t, label } = useI18n();
-  const create = useCreateBabyAllergen();
-  const invalidate = useInvalidate();
-  const [f, setF] = useState({ allergen: "", introducedAt: toISODate(new Date()), textureServed: "", reactionStatus: "no_reaction" as AllergenLogInputReactionStatus, notes: "" });
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md rounded-3xl">
-        <DialogHeader><DialogTitle className="font-display text-2xl">{t("allergen.add")}</DialogTitle></DialogHeader>
-        <div className="grid gap-3">
-          <div className="grid grid-cols-2 gap-3">
-            <div><Label>{t("allergen.allergen")}</Label><Input value={f.allergen} onChange={(e) => setF({ ...f, allergen: e.target.value })} placeholder="Egg, peanut…" data-testid="input-allergen-name" /></div>
-            <div><Label>{t("allergen.introduced")}</Label><Input type="date" value={f.introducedAt} onChange={(e) => setF({ ...f, introducedAt: e.target.value })} data-testid="input-allergen-date" /></div>
-          </div>
-          <div><Label>{t("allergen.texture")}</Label><Input value={f.textureServed} onChange={(e) => setF({ ...f, textureServed: e.target.value })} data-testid="input-allergen-texture" /></div>
-          <div><Label>{t("allergen.reaction")}</Label>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">{REACTIONS.map((r) => <Pill key={r} active={f.reactionStatus === r} onClick={() => setF({ ...f, reactionStatus: r })} testId={`pill-reaction-${r}`}>{label("reaction", r)}</Pill>)}</div>
-          </div>
-          <div><Label>{t("common.notes")}</Label><Textarea rows={2} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} data-testid="input-allergen-notes" /></div>
-        </div>
-        <DialogFooter className="gap-2">
-          <Button variant="outline" className="rounded-full" onClick={() => onOpenChange(false)}>{t("common.cancel")}</Button>
-          <Button className="rounded-full" disabled={!f.allergen.trim() || create.isPending} data-testid="button-save-allergen"
-            onClick={() => create.mutate({ data: { memberId, allergen: f.allergen.trim(), introducedAt: f.introducedAt, textureServed: f.textureServed || undefined, reactionStatus: f.reactionStatus, exposureCount: 1, notes: f.notes || null } }, {
-              onSuccess: () => { invalidate(getListBabyAllergensQueryKey()); setF({ ...f, allergen: "", textureServed: "", notes: "" }); onOpenChange(false); },
-            })}>{t("common.save")}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function SettingsPanel() {
-  const { t, label, settings, setLang, lang } = useI18n();
-  const { toast } = useToast();
-  const update = useUpdateHouseholdSettings();
-  const invalidate = useInvalidate();
-  const initFor = useRef<number | null>(null);
-  const [f, setF] = useState({ householdName: "", weeklyBudget: "", currency: "", defaultPrepTimeMaxMinutes: "", prioritizeExpiring: true, includeBabyMeals: true, batchCookDays: [] as string[] });
-  useEffect(() => {
-    if (settings && initFor.current !== settings.id) {
-      initFor.current = settings.id;
-      setF({ householdName: settings.householdName, weeklyBudget: String(settings.weeklyBudget), currency: settings.currency, defaultPrepTimeMaxMinutes: String(settings.defaultPrepTimeMaxMinutes), prioritizeExpiring: settings.prioritizeExpiring, includeBabyMeals: settings.includeBabyMeals, batchCookDays: settings.batchCookDays });
-    }
-  }, [settings]);
-  if (!settings) return <SkeletonRows n={2} h="h-24" />;
-
-  const save = () => update.mutate({ data: {
-    householdName: f.householdName, weeklyBudget: Number(f.weeklyBudget) || 0, currency: f.currency || "USD",
-    defaultPrepTimeMaxMinutes: Number(f.defaultPrepTimeMaxMinutes) || 30, prioritizeExpiring: f.prioritizeExpiring, includeBabyMeals: f.includeBabyMeals, batchCookDays: f.batchCookDays,
-  } }, { onSuccess: () => { invalidate(getGetHouseholdSettingsQueryKey()); toast({ title: t("settings.saved") }); } });
-
-  const langs: [Lang, string][] = [["en", "English"], ["ro", "Română"]];
-  return (
-    <section>
-      <SectionTitle title={t("settings.title")} />
-      <div className="ticket space-y-5 p-4 sm:p-5">
-        <div>
-          <Label className="flex items-center gap-1.5"><Globe className="h-4 w-4 text-primary" />{t("settings.language")}</Label>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            {langs.map(([code, name]) => (
-              <button key={code} onClick={() => code !== lang && setLang(code)} data-testid={`button-language-${code}`}
-                className={cn("flex items-center justify-between rounded-2xl border-2 px-4 py-3 text-left transition-colors",
-                  lang === code ? "border-primary bg-secondary" : "border-border bg-card hover:bg-muted")}>
-                <span className="font-display text-lg font-semibold">{name}</span>
-                <span className="label-tag text-muted-foreground">{code}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="sm:col-span-2"><Label>{t("settings.name")}</Label><Input value={f.householdName} onChange={(e) => setF({ ...f, householdName: e.target.value })} data-testid="input-settings-name" /></div>
-          <div><Label>{t("settings.budget")}</Label><Input type="number" inputMode="decimal" value={f.weeklyBudget} onChange={(e) => setF({ ...f, weeklyBudget: e.target.value })} data-testid="input-settings-budget" /></div>
-          <div><Label>{t("settings.currency")}</Label>
-            <Select value={f.currency || "USD"} onValueChange={(v) => setF({ ...f, currency: v })}>
-              <SelectTrigger data-testid="select-settings-currency"><SelectValue /></SelectTrigger>
-              <SelectContent>{Array.from(new Set(["USD", "EUR", "RON", "GBP", f.currency || "USD"])).map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          <div><Label>{t("settings.maxPrep")}</Label><Input type="number" inputMode="numeric" value={f.defaultPrepTimeMaxMinutes} onChange={(e) => setF({ ...f, defaultPrepTimeMaxMinutes: e.target.value })} data-testid="input-settings-prep" /></div>
-        </div>
-        <div className="space-y-2">
-          <label className="flex items-center justify-between rounded-xl bg-muted/70 px-3 py-3 text-sm font-medium">{t("settings.prioritize")}<Switch checked={f.prioritizeExpiring} onCheckedChange={(v) => setF({ ...f, prioritizeExpiring: v })} data-testid="switch-settings-expiring" /></label>
-          <label className="flex items-center justify-between rounded-xl bg-muted/70 px-3 py-3 text-sm font-medium">{t("settings.baby")}<Switch checked={f.includeBabyMeals} onCheckedChange={(v) => setF({ ...f, includeBabyMeals: v })} data-testid="switch-settings-baby" /></label>
-        </div>
-        <div>
-          <Label>{t("settings.batchDays")}</Label>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {DAYS.map((d) => (
-              <Pill key={d} active={f.batchCookDays.includes(d)} testId={`pill-batch-${d}`}
-                onClick={() => setF({ ...f, batchCookDays: f.batchCookDays.includes(d) ? f.batchCookDays.filter((x) => x !== d) : [...f.batchCookDays, d] })}>{label("dayShort", d)}</Pill>
-            ))}
-          </div>
-        </div>
-        <Button className="h-11 w-full rounded-full sm:w-auto" onClick={save} disabled={update.isPending} data-testid="button-save-settings"><Save className="h-4 w-4" />{update.isPending ? t("common.saving") : t("common.save")}</Button>
+    <Section title="Notificări" hint={blocker ?? "Dimineața, ce expiră azi și mâine și ce e în plan. Nimic dacă nu e nimic de spus."}>
+      <div className="group-list">
+        <label className="row justify-between"><span className="flex items-center gap-3 text-[16px]"><Bell className="h-5 w-5 text-primary" />Notificarea de dimineață</span>
+          <Switch checked={on} onCheckedChange={toggle} disabled={!!blocker || busy} /></label>
+        {on && (
+          <>
+            <label className="row justify-between text-[16px]"><span>Ora</span>
+              <select value={hour} onChange={(e) => changeHour(Number(e.target.value))} className="bg-transparent text-right text-[16px] text-muted-foreground">
+                {[6, 7, 8, 9, 10, 11, 12, 17, 18].map((h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}
+              </select></label>
+            <button className="row text-[16px] text-primary" onClick={async () => toast((await testPush()) ? "Trimisă. Ar trebui să apară acum." : "Nu s-a putut trimite.")}>Trimite una de probă</button>
+          </>
+        )}
       </div>
-    </section>
+    </Section>
   );
 }
+

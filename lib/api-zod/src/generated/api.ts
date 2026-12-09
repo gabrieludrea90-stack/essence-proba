@@ -56,7 +56,8 @@ export const GetDashboardSummaryResponse = zod.object({
   "babySafetyWarnings": zod.array(zod.string()),
   "usesExpiringItems": zod.array(zod.string()),
   "isBatchCook": zod.boolean(),
-  "isCooked": zod.boolean()
+  "isCooked": zod.boolean(),
+  "recipeId": zod.int().nullish()
 })),
   "expiringSoonAlerts": zod.array(zod.object({
   "lotId": zod.int(),
@@ -673,7 +674,8 @@ export const ListMealPlanResponseItem = zod.object({
   "babySafetyWarnings": zod.array(zod.string()),
   "usesExpiringItems": zod.array(zod.string()),
   "isBatchCook": zod.boolean(),
-  "isCooked": zod.boolean()
+  "isCooked": zod.boolean(),
+  "recipeId": zod.int().nullish()
 })
 export const ListMealPlanResponse = zod.array(ListMealPlanResponseItem)
 
@@ -706,7 +708,8 @@ export const CreateMealEntryBody = zod.object({
   "memberIds": zod.array(zod.int()).optional(),
   "babyAdaptation": zod.string().nullish(),
   "babySafetyWarnings": zod.array(zod.string()).optional(),
-  "isBatchCook": zod.boolean().optional()
+  "isBatchCook": zod.boolean().optional(),
+  "recipeId": zod.int().nullish()
 })
 
 export const CreateMealEntryResponse = zod.object({
@@ -733,7 +736,8 @@ export const CreateMealEntryResponse = zod.object({
   "babySafetyWarnings": zod.array(zod.string()),
   "usesExpiringItems": zod.array(zod.string()),
   "isBatchCook": zod.boolean(),
-  "isCooked": zod.boolean()
+  "isCooked": zod.boolean(),
+  "recipeId": zod.int().nullish()
 })
 
 
@@ -780,7 +784,8 @@ export const GenerateWeeklyMenuResponse = zod.object({
   "babySafetyWarnings": zod.array(zod.string()),
   "usesExpiringItems": zod.array(zod.string()),
   "isBatchCook": zod.boolean(),
-  "isCooked": zod.boolean()
+  "isCooked": zod.boolean(),
+  "recipeId": zod.int().nullish()
 }))
 })
 
@@ -868,7 +873,8 @@ export const UpdateMealEntryBody = zod.object({
   "babyAdaptation": zod.string().nullish(),
   "isBatchCook": zod.boolean().optional(),
   "isCooked": zod.boolean().optional(),
-  "deductFromPantry": zod.boolean().optional()
+  "deductFromPantry": zod.boolean().optional(),
+  "recipeId": zod.int().nullish()
 })
 
 export const UpdateMealEntryResponse = zod.object({
@@ -895,7 +901,8 @@ export const UpdateMealEntryResponse = zod.object({
   "babySafetyWarnings": zod.array(zod.string()),
   "usesExpiringItems": zod.array(zod.string()),
   "isBatchCook": zod.boolean(),
-  "isCooked": zod.boolean()
+  "isCooked": zod.boolean(),
+  "recipeId": zod.int().nullish()
 })
 
 
@@ -1441,8 +1448,10 @@ export const AiParseFoodResponse = zod.object({
   "unit": zod.string(),
   "category": zod.enum(['produce', 'dairy_eggs', 'meat_fish', 'grains_pasta', 'pantry_staples', 'frozen', 'snacks_drinks', 'baby_food', 'condiments_spices', 'leftovers']),
   "storageLocation": zod.enum(['fridge_top', 'fridge_middle', 'fridge_crisper', 'fridge_door', 'freezer', 'pantry_shelf', 'counter', 'baby_station']),
-  "expiresInDays": zod.int().nullable()
-}))
+  "expiresInDays": zod.int().nullable(),
+  "price": zod.number().nullish()
+})),
+  "storeName": zod.string().nullish()
 })
 
 
@@ -1459,6 +1468,249 @@ export const AiShoppingSuggestionsResponse = zod.object({
 
 
 /**
+ * @summary Fill empty slots of a week from the recipe book
+ */
+export const AutofillPlanBody = zod.object({
+  "weekStart": zod.string(),
+  "mealTypes": zod.array(zod.enum(['breakfast', 'lunch', 'dinner'])).optional(),
+  "fromToday": zod.boolean().optional(),
+  "allowNew": zod.boolean().optional()
+})
+
+export const AutofillPlanResponse = zod.object({
+  "entries": zod.array(zod.object({
+  "id": zod.int(),
+  "weekStart": zod.string(),
+  "dayOfWeek": zod.enum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']),
+  "mealType": zod.enum(['breakfast', 'lunch', 'dinner', 'snack', 'baby_meal']),
+  "title": zod.string(),
+  "description": zod.string(),
+  "prepMinutes": zod.int(),
+  "servings": zod.int(),
+  "estimatedCost": zod.number(),
+  "caloriesPerServing": zod.int(),
+  "tags": zod.array(zod.string()),
+  "ingredients": zod.array(zod.object({
+  "name": zod.string(),
+  "quantity": zod.number(),
+  "unit": zod.string(),
+  "category": zod.string(),
+  "inPantry": zod.boolean()
+})),
+  "memberIds": zod.array(zod.int()),
+  "babyAdaptation": zod.string().nullable(),
+  "babySafetyWarnings": zod.array(zod.string()),
+  "usesExpiringItems": zod.array(zod.string()),
+  "isBatchCook": zod.boolean(),
+  "isCooked": zod.boolean(),
+  "recipeId": zod.int().nullish()
+})),
+  "aiUsed": zod.boolean(),
+  "newRecipes": zod.int()
+})
+
+
+/**
+ * @summary Copy one week's plan into another
+ */
+export const CopyPlanWeekBody = zod.object({
+  "fromWeek": zod.string(),
+  "toWeek": zod.string()
+})
+
+export const CopyPlanWeekResponseItem = zod.object({
+  "id": zod.int(),
+  "weekStart": zod.string(),
+  "dayOfWeek": zod.enum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']),
+  "mealType": zod.enum(['breakfast', 'lunch', 'dinner', 'snack', 'baby_meal']),
+  "title": zod.string(),
+  "description": zod.string(),
+  "prepMinutes": zod.int(),
+  "servings": zod.int(),
+  "estimatedCost": zod.number(),
+  "caloriesPerServing": zod.int(),
+  "tags": zod.array(zod.string()),
+  "ingredients": zod.array(zod.object({
+  "name": zod.string(),
+  "quantity": zod.number(),
+  "unit": zod.string(),
+  "category": zod.string(),
+  "inPantry": zod.boolean()
+})),
+  "memberIds": zod.array(zod.int()),
+  "babyAdaptation": zod.string().nullable(),
+  "babySafetyWarnings": zod.array(zod.string()),
+  "usesExpiringItems": zod.array(zod.string()),
+  "isBatchCook": zod.boolean(),
+  "isCooked": zod.boolean(),
+  "recipeId": zod.int().nullish()
+})
+export const CopyPlanWeekResponse = zod.array(CopyPlanWeekResponseItem)
+
+
+/**
+ * @summary Put what the week's meals still need on the grocery list
+ */
+export const PlanToListBody = zod.object({
+  "weekStart": zod.string()
+})
+
+export const PlanToListResponse = zod.object({
+  "added": zod.array(zod.string())
+})
+
+
+/**
+ * @summary Log a cooked recipe and take the ingredients out of stock
+ */
+export const MarkRecipeCookedParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const MarkRecipeCookedBody = zod.object({
+  "servings": zod.int().optional(),
+  "memberIds": zod.array(zod.int()),
+  "mealType": zod.enum(['breakfast', 'lunch', 'dinner', 'snack']),
+  "date": zod.string().optional(),
+  "time": zod.string().optional(),
+  "entryId": zod.int().nullish()
+})
+
+export const MarkRecipeCookedResponse = zod.object({
+  "deducted": zod.array(zod.object({
+  "productId": zod.int(),
+  "name": zod.string(),
+  "amount": zod.number(),
+  "unit": zod.string(),
+  "left": zod.number()
+})),
+  "unmatched": zod.array(zod.string()),
+  "products": zod.array(zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "brand": zod.string().nullable(),
+  "category": zod.enum(['produce', 'dairy_eggs', 'meat_fish', 'grains_pasta', 'pantry_staples', 'frozen', 'snacks_drinks', 'baby_food', 'condiments_spices', 'leftovers']),
+  "storageLocation": zod.enum(['fridge_top', 'fridge_middle', 'fridge_crisper', 'fridge_door', 'freezer', 'pantry_shelf', 'counter', 'baby_station']),
+  "unit": zod.string(),
+  "minStockThreshold": zod.number(),
+  "estimatedUnitPrice": zod.number(),
+  "allergens": zod.array(zod.string()),
+  "babySafeMinMonths": zod.int().nullable(),
+  "notes": zod.string().nullable(),
+  "totalActiveQuantity": zod.number(),
+  "nearestExpiryDate": zod.string().nullable(),
+  "nearestDaysUntilExpiry": zod.int().nullable(),
+  "isLowStock": zod.boolean(),
+  "stockState": zod.enum(['g', 'y', 'r']),
+  "lots": zod.array(zod.object({
+  "id": zod.int(),
+  "productId": zod.int(),
+  "lotCode": zod.string(),
+  "purchasedAt": zod.string(),
+  "expiresAt": zod.string(),
+  "openedAt": zod.string().nullable(),
+  "quantity": zod.number(),
+  "initialQuantity": zod.number(),
+  "status": zod.enum(['fresh', 'expiring_soon', 'expired', 'consumed', 'discarded']),
+  "purchasePrice": zod.number().nullable(),
+  "storeName": zod.string().nullable(),
+  "daysUntilExpiry": zod.int()
+}))
+}))
+})
+
+
+/**
+ * @summary Turn a link, pasted text or a photo of a page into a recipe
+ */
+export const AiImportRecipeBody = zod.object({
+  "url": zod.string().optional(),
+  "text": zod.string().optional(),
+  "imageBase64": zod.string().optional(),
+  "imageType": zod.string().optional()
+})
+
+export const aiImportRecipeResponseTitleMin = 1;
+
+
+
+export const AiImportRecipeResponse = zod.object({
+  "title": zod.string().min(aiImportRecipeResponseTitleMin),
+  "description": zod.string(),
+  "prepMinutes": zod.int(),
+  "servings": zod.int(),
+  "isFasting": zod.boolean(),
+  "forBaby": zod.boolean(),
+  "isBreakfast": zod.boolean(),
+  "ingredients": zod.array(zod.object({
+  "name": zod.string(),
+  "quantity": zod.string()
+})),
+  "steps": zod.array(zod.string()),
+  "babyNote": zod.string(),
+  "source": zod.enum(['book', 'ai'])
+})
+
+
+/**
+ * @summary Which food to introduce next for the baby
+ */
+export const AiNextAllergenBody = zod.object({
+  "memberId": zod.int()
+})
+
+export const AiNextAllergenResponse = zod.object({
+  "suggestions": zod.array(zod.object({
+  "allergen": zod.string(),
+  "how": zod.string()
+}))
+})
+
+
+/**
+ * @summary Save this device for notifications
+ */
+export const PushSubscribeBody = zod.object({
+  "endpoint": zod.string(),
+  "p256dh": zod.string(),
+  "auth": zod.string(),
+  "hour": zod.int().optional(),
+  "memberName": zod.string().optional()
+})
+
+export const PushSubscribeResponse = zod.object({
+  "enabled": zod.boolean(),
+  "sent": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Stop notifications on this device
+ */
+export const PushUnsubscribeBody = zod.object({
+  "endpoint": zod.string()
+})
+
+export const PushUnsubscribeResponse = zod.object({
+  "enabled": zod.boolean(),
+  "sent": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Send a test notification to this device
+ */
+export const PushTestBody = zod.object({
+  "endpoint": zod.string()
+})
+
+export const PushTestResponse = zod.object({
+  "enabled": zod.boolean(),
+  "sent": zod.boolean().optional()
+})
+
+
+/**
  * @summary Add several foods at once as new lots, ticking them off the grocery list
  */
 export const QuickAddFoodsBody = zod.object({
@@ -1468,8 +1720,10 @@ export const QuickAddFoodsBody = zod.object({
   "unit": zod.string(),
   "category": zod.enum(['produce', 'dairy_eggs', 'meat_fish', 'grains_pasta', 'pantry_staples', 'frozen', 'snacks_drinks', 'baby_food', 'condiments_spices', 'leftovers']),
   "storageLocation": zod.enum(['fridge_top', 'fridge_middle', 'fridge_crisper', 'fridge_door', 'freezer', 'pantry_shelf', 'counter', 'baby_station']),
-  "expiresInDays": zod.int().nullable()
-}))
+  "expiresInDays": zod.int().nullable(),
+  "price": zod.number().nullish()
+})),
+  "storeName": zod.string().nullish()
 })
 
 export const QuickAddFoodsResponseItem = zod.object({
