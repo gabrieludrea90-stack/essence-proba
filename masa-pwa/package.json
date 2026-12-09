@@ -1,0 +1,9 @@
+{
+  "name": "masa-pwa",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {"dev": "vite --host 0.0.0.0", "build": "vite build", "preview": "vite preview --host 0.0.0.0"},
+  "dependencies": {"@preact/preset-vite": "^2.10.1", "@supabase/supabase-js": "^2.49.1", "lucide-preact": "^0.468.0", "preact": "^10.25.4"},
+  "devDependencies": {"vite": "^6.1.0"}
+}
