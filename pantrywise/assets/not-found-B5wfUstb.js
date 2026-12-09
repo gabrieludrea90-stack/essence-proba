@@ -1,0 +1,1 @@
+import{j as t,P as a,aC as e}from"./index-CaW-dYI2.js";function n(){return t.jsx(a,{title:"Pagina nu există",children:t.jsx(e,{href:"/",className:"text-[16px] font-medium text-primary",children:"Înapoi la Azi"})})}export{n as default};

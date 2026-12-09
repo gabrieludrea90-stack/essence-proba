@@ -1,0 +1,1 @@
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/essence-proba/pantrywise/sw.js', { scope: '/essence-proba/pantrywise/' })})}
