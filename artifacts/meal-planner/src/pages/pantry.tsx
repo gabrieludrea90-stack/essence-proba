@@ -1,12 +1,12 @@
 // Alimente: everything at home, what to use first on top, then by aisle. The dot is the state: tap it to go
 // green → yellow → red; red puts the food on the list.
 import { useMemo, useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { toast } from "sonner";
 import { Plus, Receipt, Search, Refrigerator } from "lucide-react";
-import { type PantryProduct, useListPantryProducts, useUpdatePantryProduct } from "@workspace/api-client-react";
-import { Page, NavButton, Section, ListSkeleton, Empty, LoadError } from "@/components/page";
-import { ProductSheet } from "@/components/product-forms";
+import { type PantryProduct, useListPantryProducts, useUpdatePantryProduct, getListPantryProductsQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Page, Section, ListSkeleton, Empty, LoadError, AddMenu } from "@/components/page";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useKitchen } from "@/components/kitchen";
@@ -23,11 +23,14 @@ export default function PantryPage() {
   const update = useUpdatePantryProduct();
   const [q, setQ] = useState("");
   const [place, setPlace] = useState<Place>("all");
-  const [adding, setAdding] = useState(false);
+  const [, go] = useLocation();
 
+  const qc = useQueryClient();
   const cycle = async (p: PantryProduct) => {
     const next = ({ g: "y", y: "r", r: "g" } as const)[p.stockState];
     const prev = p.stockState;
+    // The dot changes at once; the server confirms behind it (React Query optimistic update).
+    qc.setQueryData<PantryProduct[]>(getListPantryProductsQueryKey({}), (old) => old?.map((x) => (x.id === p.id ? { ...x, stockState: next } : x)));
     await update.mutateAsync({ id: p.id, data: { stockState: next } });
     k.refresh();
     if (next === "r") toast(`${p.name}: terminat, e pe listă`, { action: { label: "Anulează", onClick: async () => { await update.mutateAsync({ id: p.id, data: { stockState: prev } }); k.refresh(); } } });
@@ -41,10 +44,10 @@ export default function PantryPage() {
 
   return (
     <Page title="Alimente" sub={data ? `${count(products.filter((p) => p.stockState !== "r").length, "produs", "produse")} acasă${soonAll ? ` · ${soonAll} expiră curând` : ""}` : undefined}
-      actions={<>
-        <NavButton label="Adaugă cumpărăturile" onClick={() => k.open({ kind: "add-food" })}><Receipt className="text-primary" /></NavButton>
-        <NavButton label="Aliment nou" onClick={() => setAdding(true)}><Plus /></NavButton>
-      </>}>
+      actions={<AddMenu label="Adaugă" icon={<Plus />} items={[
+        { label: "Din bonul de cumpărături", icon: <Receipt />, onSelect: () => k.open({ kind: "add-food" }) },
+        { label: "Un aliment", icon: <Plus />, onSelect: () => go("/alimente/nou") },
+      ]} />}>
       <div className="-mt-2 space-y-3">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" />
@@ -66,7 +69,6 @@ export default function PantryPage() {
           {groups.map(([c, items]) => <Section key={c} title={CATEGORY[c]}><List items={items} onCycle={cycle} /></Section>)}
         </>
       )}
-      <ProductSheet open={adding} onOpenChange={setAdding} />
     </Page>
   );
 }

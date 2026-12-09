@@ -2,12 +2,12 @@
 import { useMemo, useState } from "react";
 import { Plus, Search, Sparkles, Link2, PenLine, Camera, BookOpen } from "lucide-react";
 import { type Recipe, useListRecipes } from "@workspace/api-client-react";
-import { Page, NavButton, Empty } from "@/components/page";
+import { Page, Empty, AddMenu } from "@/components/page";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Plate } from "@/lib/plate";
 import { norm } from "@/lib/kitchen";
+import { count } from "@/lib/ro";
 import { useKitchen } from "@/components/kitchen";
 import { cn } from "@/lib/utils";
 
@@ -25,19 +25,13 @@ export default function RecipesPage() {
   [recipes, q, f]);
 
   return (
-    <Page title="Rețete" sub={recipes ? `${recipes.length} rețete · ${recipes.filter((r) => !r.missing.length).length} cu tot ce trebuie acasă` : undefined}
-      actions={<>
-        <NavButton label="Asistentul" onClick={() => k.open({ kind: "assistant" })}><Sparkles className="text-primary" /></NavButton>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild><NavButton label="Rețetă nouă"><Plus /></NavButton></DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-64 rounded-xl p-1">
-            <DropdownMenuItem className="h-11 gap-3 rounded-lg text-[15px]" onSelect={() => k.open({ kind: "new-recipe", how: "link" })}><Link2 className="h-4 w-4" />Dintr-un link</DropdownMenuItem>
-            <DropdownMenuItem className="h-11 gap-3 rounded-lg text-[15px]" onSelect={() => k.open({ kind: "new-recipe", how: "photo" })}><Camera className="h-4 w-4" />Din poza unei pagini</DropdownMenuItem>
-            <DropdownMenuItem className="h-11 gap-3 rounded-lg text-[15px]" onSelect={() => k.open({ kind: "new-recipe", how: "describe" })}><Sparkles className="h-4 w-4" />Descrisă asistentului</DropdownMenuItem>
-            <DropdownMenuItem className="h-11 gap-3 rounded-lg text-[15px]" onSelect={() => k.open({ kind: "edit" })}><PenLine className="h-4 w-4" />Scrisă de mână</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </>}>
+    <Page title="Rețete" sub={recipes ? `${count(recipes.length, "rețetă", "rețete")}${recipes.some((r) => !r.missing.length) ? ` · ${recipes.filter((r) => !r.missing.length).length} cu tot ce trebuie acasă` : ""}` : undefined}
+      actions={<AddMenu label="Rețetă nouă" icon={<Plus />} items={[
+        { label: "Dintr-un link", icon: <Link2 />, onSelect: () => k.open({ kind: "new-recipe", how: "link" }) },
+        { label: "Din poza unei pagini", icon: <Camera />, onSelect: () => k.open({ kind: "new-recipe", how: "photo" }) },
+        { label: "Descrisă asistentului", icon: <Sparkles />, onSelect: () => k.open({ kind: "new-recipe", how: "describe" }) },
+        { label: "Scrisă de mână", icon: <PenLine />, onSelect: () => k.open({ kind: "edit" }) },
+      ]} />}>
       <div className="-mt-2 space-y-3">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" />

@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import { Sun, CalendarDays, BookOpen, Refrigerator, ShoppingBasket, Leaf, Users } from "lucide-react";
 import { useListGroceryItems } from "@workspace/api-client-react";
 import { cn } from "@/lib/utils";
+import { useTrackHistory } from "@/lib/nav";
 
 const NAV: { href: string; label: string; icon: typeof Sun }[] = [
   { href: "/", label: "Azi", icon: Sun },
@@ -16,6 +17,7 @@ const isActive = (loc: string, href: string) => (href === "/" ? loc === "/" : lo
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [loc] = useLocation();
+  useTrackHistory();
   const { data: list } = useListGroceryItems();
   const toBuy = (list ?? []).filter((g) => !g.checked).length;
   return (
@@ -46,7 +48,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {NAV.map(({ href, label, icon: Icon }) => {
             const a = isActive(loc, href);
             return (
-              <Link key={href} href={href} aria-current={a ? "page" : undefined}
+              <Link key={href} href={href} aria-current={a ? "page" : undefined} onClick={(e) => { if (loc === href) { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); } }}
                 className={cn("relative flex flex-col items-center justify-center gap-[3px] text-[10.5px] font-medium", a ? "text-primary" : "text-muted-foreground")}>
                 <span className="relative">
                   <Icon className="h-[23px] w-[23px]" strokeWidth={a ? 2.2 : 1.8} />

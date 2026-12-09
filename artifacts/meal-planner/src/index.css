@@ -209,3 +209,5 @@
 }
 @media (min-width: 1024px) { .pb-nav { padding-bottom: 3rem; } }
 @media (prefers-reduced-motion: reduce) { .press:active { transform: none; } .fade-in { animation: none; } }
+/* Editing pages are full screens of their own: the section bar steps aside. */
+body[data-editor] nav[aria-label="Secțiuni"] { display: none; }

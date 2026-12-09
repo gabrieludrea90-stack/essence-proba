@@ -88,7 +88,7 @@ export default function MenuPage() {
           {week !== thisWeek && <button className="ml-1 text-[15px] font-medium text-primary" onClick={() => { setWeek(thisWeek); setDay(todayDay()); }}>Azi</button>}
         </div>
       }
-      actions={<NavButton label="Asistentul" onClick={() => k.open({ kind: "assistant" })}><Sparkles className="text-primary" /></NavButton>}>
+>
 
       <div className="-mt-2 grid grid-cols-7 gap-1" role="tablist" aria-label="Zilele săptămânii">
         {DAYS.map((d) => {

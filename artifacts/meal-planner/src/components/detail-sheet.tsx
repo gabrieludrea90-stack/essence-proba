@@ -1,5 +1,6 @@
 // Every sheet in the app: Vaul drawer on phones (pull down to close), Radix side sheet on wide screens.
-// Same header everywhere: title in the middle, a close button on the right; or a picture with the close button on it.
+// Small sheets close by pulling down or tapping outside, so they carry no button; tall ones (a recipe, a long list) keep a small X.
+// Anything with typing is not a sheet but a page (EditorPage), where Safari handles the keyboard.
 import { type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -18,18 +19,19 @@ function CloseButton({ onHero, mobile }: { onHero?: boolean; mobile: boolean }) 
   return mobile ? <DrawerClose asChild>{btn}</DrawerClose> : <SheetClose asChild>{btn}</SheetClose>;
 }
 
-export function DetailSheet({ open, onOpenChange, title, children, hero, footer, left, right, hideTitle, tall }: {
+export function DetailSheet({ open, onOpenChange, title, children, hero, footer, hideTitle, tall }: {
   open: boolean; onOpenChange: (o: boolean) => void; title: string; children: ReactNode;
-  hero?: ReactNode; footer?: ReactNode; left?: ReactNode; right?: ReactNode; hideTitle?: boolean; tall?: boolean;
+  hero?: ReactNode; footer?: ReactNode; hideTitle?: boolean; tall?: boolean;
 }) {
   const mobile = useIsMobile() ?? true;
+  const closable = tall || !!hero || !mobile;
   const header = hero ? (
-    <div className="absolute right-3 top-3 z-10">{right ?? <CloseButton onHero mobile={mobile} />}</div>
+    <div className="absolute right-3 top-3 z-10"><CloseButton onHero mobile={mobile} /></div>
   ) : (
     <div className="relative flex h-14 shrink-0 items-center justify-between gap-2 px-4">
-      <div className="min-w-[30px]">{left}</div>
-      <div className={cn("absolute left-1/2 max-w-[60%] -translate-x-1/2 truncate text-[17px] font-semibold", hideTitle && "sr-only")}>{title}</div>
-      <div className="flex min-w-[30px] justify-end">{right ?? <CloseButton mobile={mobile} />}</div>
+      <div className="min-w-[30px]" />
+      <div className={cn("absolute left-1/2 max-w-[70%] -translate-x-1/2 truncate text-[17px] font-semibold", hideTitle && "sr-only")}>{title}</div>
+      <div className="flex min-w-[30px] justify-end">{closable && <CloseButton mobile={mobile} />}</div>
     </div>
   );
   const body = (
@@ -43,7 +45,7 @@ export function DetailSheet({ open, onOpenChange, title, children, hero, footer,
     </>
   );
   if (mobile) return (
-    <Drawer open={open} onOpenChange={onOpenChange} repositionInputs>
+    <Drawer open={open} onOpenChange={onOpenChange} repositionInputs={false}>
       <DrawerContent aria-describedby={undefined} className={cn("flex max-h-[92dvh] flex-col overflow-hidden rounded-t-[20px]", tall && "h-[92dvh]")}>
         <DrawerTitle className="sr-only">{title}</DrawerTitle>
         {body}
@@ -70,3 +72,4 @@ export function Field({ label, children, hint }: { label: string; children: Reac
     </label>
   );
 }
+

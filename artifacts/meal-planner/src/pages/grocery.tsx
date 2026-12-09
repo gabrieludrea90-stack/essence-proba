@@ -2,6 +2,7 @@
 // what you tick goes into the basket, and from the basket into Alimente.
 import { useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { toast } from "sonner";
 import { ArrowUp, Check, Loader2, Sparkles, CalendarRange, ShoppingBasket, Trash2 } from "lucide-react";
 import {
@@ -31,7 +32,7 @@ export default function GroceryPage() {
   const checkout = useCheckoutGroceryItems();
   const toList = usePlanToList();
   const [text, setText] = useState("");
-  const [edit, setEdit] = useState<GroceryItem | null>(null);
+  const [, go] = useLocation();
   const input = useRef<HTMLInputElement>(null);
 
   const items = data ?? [];
@@ -81,7 +82,7 @@ export default function GroceryPage() {
 
   return (
     <Page title="Listă" sub={open.length ? `${count(open.length, "produs", "produse")} de luat${est > 0 ? ` · cam ${lei(est)}` : ""}` : basket.length ? "Totul e în coș" : undefined}
-      actions={<NavButton label="Ce mai trebuie cumpărat" onClick={() => k.open({ kind: "shopping" })}><Sparkles className="text-primary" /></NavButton>}>
+>
 
       <form className="-mt-2" onSubmit={(e) => { e.preventDefault(); add(text); }}>
         <div className="relative">
@@ -110,12 +111,12 @@ export default function GroceryPage() {
         <>
           {groups.map(([c, list]) => (
             <Section key={c} title={CATEGORY[c]}>
-              <div className="group-list" style={{ ["--sep" as string]: "52px" }}>{list.map((g) => <Item key={g.id} g={g} onToggle={toggle} onEdit={setEdit} />)}</div>
+              <div className="group-list" style={{ ["--sep" as string]: "52px" }}>{list.map((g) => <Item key={g.id} g={g} onToggle={toggle} onEdit={(g) => go(`/lista/${g.id}`)} />)}</div>
             </Section>
           ))}
           {basket.length > 0 && (
             <Section title="În coș">
-              <div className="group-list" style={{ ["--sep" as string]: "52px" }}>{basket.map((g) => <Item key={g.id} g={g} onToggle={toggle} onEdit={setEdit} />)}</div>
+              <div className="group-list" style={{ ["--sep" as string]: "52px" }}>{basket.map((g) => <Item key={g.id} g={g} onToggle={toggle} onEdit={(g) => go(`/lista/${g.id}`)} />)}</div>
             </Section>
           )}
         </>
@@ -144,7 +145,6 @@ export default function GroceryPage() {
       )}
 
       {basket.length > 0 && <div className="h-4" aria-hidden />}
-      <EditItem item={edit} onClose={() => setEdit(null)} onRemove={remove} />
     </Page>
   );
 }
@@ -170,38 +170,3 @@ function Item({ g, onToggle, onEdit }: { g: GroceryItem; onToggle: (g: GroceryIt
   );
 }
 
-function EditItem({ item, onClose, onRemove }: { item: GroceryItem | null; onClose: () => void; onRemove: (g: GroceryItem) => void }) {
-  const k = useKitchen();
-  const update = useUpdateGroceryItem();
-  const [f, setF] = useState({ name: "", quantity: "", unit: "buc", category: "produce", price: "", notes: "" });
-  const [last, setLast] = useState<GroceryItem | null>(null);
-  if (item && item !== last) {
-    setLast(item);
-    setF({ name: item.name, quantity: String(item.quantity), unit: item.unit === "pcs" ? "buc" : item.unit, category: item.category, price: item.estimatedPrice ? String(item.estimatedPrice) : "", notes: item.notes ?? "" });
-  }
-  const g = item ?? last;
-  const save = async () => {
-    if (!g) return;
-    await update.mutateAsync({ id: g.id, data: { name: f.name.trim(), quantity: Number(f.quantity.replace(",", ".")) || 1, unit: f.unit, category: f.category as "produce", estimatedPrice: Number(f.price.replace(",", ".")) || 0, notes: f.notes.trim() || null } });
-    k.refresh(); onClose();
-  };
-  return (
-    <DetailSheet open={!!item} onOpenChange={(o) => !o && onClose()} title={g?.name ?? ""}
-      left={<button className="text-[17px] text-primary" onClick={onClose}>Renunță</button>}
-      right={<button className="text-[17px] font-semibold text-primary" onClick={save} disabled={!f.name.trim()}>Salvează</button>}>
-      <div className="space-y-5 pt-2">
-        <Field label="Nume"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-        <div className="grid grid-cols-[1fr_120px] gap-3">
-          <Field label="Cât"><Input inputMode="decimal" value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} /></Field>
-          <Field label="Unitate"><NativeSelect value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })}>{["buc", "g", "kg", "ml", "l", "pachet", "borcan", "legătură"].map((u) => <option key={u}>{u}</option>)}</NativeSelect></Field>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Raion"><NativeSelect value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{CATEGORY_ORDER.map((c) => <option key={c} value={c}>{CATEGORY[c]}</option>)}</NativeSelect></Field>
-          <Field label="Preț estimat"><Input inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} placeholder="lei" /></Field>
-        </div>
-        <Field label="Notă"><Input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="ex. marca preferată" /></Field>
-        {g && <div className="group-list"><button className="row text-[16px] text-destructive" onClick={() => { onClose(); onRemove(g); }}><Trash2 className="h-5 w-5" />Scoate de pe listă</button></div>}
-      </div>
-    </DetailSheet>
-  );
-}

@@ -1,7 +1,8 @@
 // The frame of every screen, as on iPhone: a bar that stays on top with the buttons, a large title that scrolls away
 // and leaves its short form in the bar, then grouped sections.
 import { forwardRef, useEffect, useRef, useState, type ReactNode, type ComponentProps } from "react";
-import { Link } from "wouter";
+import { useGoBack } from "@/lib/nav";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -22,11 +23,7 @@ export function Page({ title, sub, actions, back, children, className }: {
       <div className={cn("sticky top-0 z-30 -mx-4 bg-background px-4 pt-[env(safe-area-inset-top)] transition-shadow sm:-mx-6 sm:px-6", compact && "hairline-b")}>
         <div className="relative flex h-[52px] items-center gap-2">
           <div className="flex min-w-0 flex-1 items-center">
-            {back && (
-              <Link href={back.href} className="-ml-2 flex h-11 items-center gap-0.5 pr-2 text-[17px] text-primary" aria-label={`Înapoi la ${back.label}`}>
-                <ChevronLeft className="h-6 w-6" strokeWidth={2.2} />{back.label}
-              </Link>
-            )}
+            {back && <BackButton href={back.href} label={back.label} />}
           </div>
           <div aria-hidden className={cn("pointer-events-none absolute left-1/2 max-w-[52%] -translate-x-1/2 truncate text-[17px] font-semibold transition-opacity duration-200", compact ? "opacity-100" : "opacity-0")}>{title}</div>
           <div className="flex shrink-0 items-center gap-2">{actions}</div>
@@ -41,14 +38,31 @@ export function Page({ title, sub, actions, back, children, className }: {
   );
 }
 
+function BackButton({ href, label }: { href: string; label: string }) {
+  const goBack = useGoBack(href);
+  return <NavButton label={`Înapoi la ${label}`} onClick={goBack}><ChevronLeft className="!h-5 !w-5" strokeWidth={2.4} /></NavButton>;
+}
+
 export const NavButton = forwardRef<HTMLButtonElement, ComponentProps<"button"> & { label: string }>(function NavButton({ label, className, children, ...rest }, ref) {
   return (
     <button ref={ref} type="button" aria-label={label} title={label}
-      className={cn("press grid h-9 w-9 place-items-center rounded-full bg-card text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-[var(--shadow-sm)] ring-1 ring-[hsl(var(--card-border))] data-[state=open]:ring-primary/40 [&_svg]:h-[18px] [&_svg]:w-[18px]", className)} {...rest}>
+      className={cn("-mx-1.5 grid h-11 w-11 place-items-center rounded-full text-primary outline-none transition-colors active:bg-muted focus-visible:ring-2 focus-visible:ring-primary [&_svg]:h-[22px] [&_svg]:w-[22px]", className)} {...rest}>
       {children}
     </button>
   );
 });
+
+/** A header icon that opens a short menu of ways to add (Radix DropdownMenu). */
+export function AddMenu({ label, icon, items }: { label: string; icon: ReactNode; items: Array<{ label: string; icon: ReactNode; onSelect: () => void }> }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild><NavButton label={label}>{icon}</NavButton></DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={4} className="w-64 rounded-2xl p-1.5">
+        {items.map((i) => <DropdownMenuItem key={i.label} onSelect={i.onSelect} className="h-12 gap-3 rounded-xl px-3 text-[16px] [&_svg]:h-5 [&_svg]:w-5 [&_svg]:text-primary">{i.icon}{i.label}</DropdownMenuItem>)}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 export function Section({ title, action, children, className, hint }: { title?: string; action?: ReactNode; children: ReactNode; className?: string; hint?: string }) {
   return (

@@ -46,7 +46,7 @@ export default function TodayPage() {
   return (
     <Page title={greeting()} sub={todayLong() + (fasting ? " · zi de post" : "")}
       actions={<>
-        <NavButton label="Asistentul" onClick={() => k.open({ kind: "assistant" })}><Sparkles className="text-primary" /></NavButton>
+        <NavButton label="Asistentul" onClick={() => k.open({ kind: "assistant" })}><Sparkles /></NavButton>
         <NavButton label="Familie și setări" onClick={() => go("/familie")}><Users /></NavButton>
       </>}>
 
@@ -136,7 +136,7 @@ const MEAL_CHOICES = [["breakfast", "Mic dejun"], ["lunch", "Prânz"], ["dinner"
 function Eaten({ date }: { date: string }) {
   const { data: logs, isLoading } = useListMealLogs({ date });
   const { data: members } = useListMembers();
-  const [open, setOpen] = useState(false);
+  const [, go] = useLocation();
   const del = useDeleteMealLog();
   const create = useCreateMealLog();
   const k = useKitchen();
@@ -165,42 +165,13 @@ function Eaten({ date }: { date: string }) {
               <button className="text-[14px] text-muted-foreground" onClick={() => remove(ls)} aria-label={`Șterge ${ls[0].title}`}>Șterge</button>
             </div>
           ))}
-          <button className="row text-[16px] text-primary" onClick={() => setOpen(true)}><Plus className="h-5 w-5" />Notează o masă</button>
+          <button className="row text-[16px] text-primary" onClick={() => go("/masa")}><Plus className="h-5 w-5" />Notează o masă</button>
         </div>
       )}
-      <LogSheet open={open} onOpenChange={setOpen} date={date} members={members ?? []} />
     </Section>
   );
 }
 
-function LogSheet({ open, onOpenChange, date, members }: { open: boolean; onOpenChange: (o: boolean) => void; date: string; members: { id: number; name: string; avatarColor: string }[] }) {
-  const k = useKitchen();
-  const { data: recipes } = useListRecipes();
-  const [title, setTitle] = useState("");
-  const [who, setWho] = useState<number[]>([]);
-  const [meal, setMeal] = useState<(typeof MEAL_CHOICES)[number][0]>(mealNow());
-  const create = useCreateMealLog();
-  const reset = (o: boolean) => { if (o) { setTitle(""); setWho(members.map((m) => m.id)); setMeal(mealNow()); } onOpenChange(o); };
-  const hints = title.trim().length > 1 ? (recipes ?? []).filter((r) => r.title.toLowerCase().includes(title.trim().toLowerCase())).slice(0, 3) : [];
-  const save = async () => {
-    const recipeId = recipes?.find((r) => r.title === title.trim())?.id ?? null;
-    for (const memberId of who) await create.mutateAsync({ data: { date, memberId, title: title.trim(), mealType: meal, time: nowTime(), recipeId } });
-    k.refresh(); onOpenChange(false);
-  };
-  return (
-    <DetailSheet open={open} onOpenChange={reset} title="Notează o masă"
-      footer={<Button size="lg" className="w-full" onClick={save} disabled={!title.trim() || !who.length || create.isPending}>{create.isPending ? <Loader2 className="animate-spin" /> : <Check />}Notează</Button>}>
-      <div className="space-y-5 pt-1">
-        <Field label="Ce ați mâncat"><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="ex. supă de legume" autoCapitalize="sentences" /></Field>
-        {hints.length > 0 && (
-          <div className="-mt-3 flex flex-wrap gap-2">{hints.map((r) => <button key={r.id} className="rounded-full bg-muted px-3 py-1.5 text-[14px]" onClick={() => setTitle(r.title)}>{r.title}</button>)}</div>
-        )}
-        <div><div className="mb-2 px-1 text-[13px] font-medium text-muted-foreground">Cine</div><PeoplePicker members={members} value={who} onChange={setWho} /></div>
-        <div><div className="mb-2 px-1 text-[13px] font-medium text-muted-foreground">Masa</div><ChipChoice options={MEAL_CHOICES} value={meal} onChange={(v) => setMeal(v as typeof meal)} className="flex-wrap" /></div>
-      </div>
-    </DetailSheet>
-  );
-}
 
 function BabyCard({ id, name, months }: { id: number; name: string; months: number }) {
   const { data: logs } = useListBabyAllergens({ memberId: id });

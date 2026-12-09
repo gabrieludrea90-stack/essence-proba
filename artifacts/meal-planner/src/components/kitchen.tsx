@@ -1,13 +1,13 @@
 // The sheets that can open from anywhere (a recipe, cooking, the assistant), kept here so every screen opens them the same way.
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import { draftStore } from "@/lib/nav";
 import type { MealPlanEntry, Recipe, RecipeDraft } from "@workspace/api-client-react";
 import { RecipeSheet } from "@/components/recipe-sheet";
 import { CookMode } from "@/components/cook-mode";
 import { CookedSheet } from "@/components/cooked-sheet";
-import { RecipeEditor } from "@/components/recipe-editor";
-import { AssistantSheet, IdeasSheet, NewRecipeSheet, ShoppingIdeasSheet } from "@/components/ai-sheets";
-import { AddFoodSheet } from "@/components/add-food-sheet";
+import { AssistantSheet, ShoppingIdeasSheet } from "@/components/ai-sheets";
 
 export type AnyRecipe = Recipe | RecipeDraft;
 export const isSaved = (r: AnyRecipe): r is Recipe => typeof (r as Recipe).id === "number";
@@ -35,7 +35,20 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
   // The last sheet stays mounted while it slides away, so its content does not vanish mid-animation.
   const [last, setLast] = useState<Open | null>(null);
   const qc = useQueryClient();
-  const open = useCallback((o: Open) => { setCurrent(o); setLast(o); }, []);
+  const [, go] = useLocation();
+  // Anything that takes typing opens as a page of its own; the rest are sheets.
+  const open = useCallback((o: Open) => {
+    if (o.kind === "edit") {
+      setCurrent(null);
+      if (o.recipe && isSaved(o.recipe)) go(`/retete/${o.recipe.id}/editeaza`);
+      else { draftStore.set(o.recipe ?? null); go("/retete/noua"); }
+      return;
+    }
+    if (o.kind === "new-recipe") { setCurrent(null); go(`/retete/adauga?din=${o.how}`); return; }
+    if (o.kind === "add-food") { setCurrent(null); go("/alimente/cumparaturi"); return; }
+    if (o.kind === "ideas") { setCurrent(null); go(`/idei${o.wish ? `?dorinta=${encodeURIComponent(o.wish)}` : ""}`); return; }
+    setCurrent(o); setLast(o);
+  }, [go]);
   const close = useCallback(() => setCurrent(null), []);
   const refresh = useCallback(() => { qc.invalidateQueries(); }, [qc]);
   const value = useMemo(() => ({ open, close, refresh }), [open, close, refresh]);
@@ -43,17 +56,13 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
   const shown = <K extends Open["kind"]>(k: K) => (current?.kind === k ? current : last?.kind === k ? last : null) as Extract<Open, { kind: K }> | null;
   const onChange = (k: Open["kind"]) => (o: boolean) => { if (!o && current?.kind === k) setCurrent(null); };
 
-  const recipe = shown("recipe"), cook = shown("cook"), cooked = shown("cooked"), edit = shown("edit"), ideas = shown("ideas"), nr = shown("new-recipe"), af = shown("add-food");
+  const recipe = shown("recipe"), cook = shown("cook"), cooked = shown("cooked");
   return (
     <KitchenCtx.Provider value={value}>
       {children}
       {recipe && <RecipeSheet key={(recipe.recipe as Recipe).id ?? recipe.recipe.title} recipe={recipe.recipe} entry={recipe.entry} open={is("recipe")} onOpenChange={onChange("recipe")} />}
       {cook && <CookMode recipe={cook.recipe} servings={cook.servings} entry={cook.entry} open={is("cook")} onOpenChange={onChange("cook")} />}
       {cooked && <CookedSheet recipe={cooked.recipe} servings={cooked.servings} entry={cooked.entry} open={is("cooked")} onOpenChange={onChange("cooked")} />}
-      {edit && <RecipeEditor recipe={edit.recipe} open={is("edit")} onOpenChange={onChange("edit")} />}
-      {ideas && <IdeasSheet wish={ideas.wish} open={is("ideas")} onOpenChange={onChange("ideas")} />}
-      {nr && <NewRecipeSheet how={nr.how} open={is("new-recipe")} onOpenChange={onChange("new-recipe")} />}
-      {af && <AddFoodSheet photo={af.photo} open={is("add-food")} onOpenChange={onChange("add-food")} />}
       <ShoppingIdeasSheet open={is("shopping")} onOpenChange={onChange("shopping")} />
       <AssistantSheet open={is("assistant")} onOpenChange={onChange("assistant")} />
     </KitchenCtx.Provider>

@@ -7,7 +7,6 @@ import {
   type InventoryLot, useGetPantryProduct, getGetPantryProductQueryKey, useDeletePantryProduct, useUpdatePantryProduct, useUpdateInventoryLot,
 } from "@workspace/api-client-react";
 import { Page, NavButton, Section, ListSkeleton, LoadError } from "@/components/page";
-import { ProductSheet, AddLotSheet, UseSheet } from "@/components/product-forms";
 import { StockStatePicker } from "@/components/choices";
 import { Button } from "@/components/ui/button";
 import { useKitchen } from "@/components/kitchen";
@@ -21,7 +20,6 @@ export default function ProductPage() {
   const { data: p, isLoading, isError, refetch } = useGetPantryProduct(id, { query: { enabled: !!id, queryKey: getGetPantryProductQueryKey(id) } });
   const update = useUpdatePantryProduct();
   const del = useDeletePantryProduct();
-  const [sheet, setSheet] = useState<"" | "edit" | "add" | "use">("");
   const back = { href: "/alimente", label: "Alimente" };
 
   if (isError) return <Page title="Aliment" back={back}><LoadError onRetry={() => refetch()} /></Page>;
@@ -37,7 +35,7 @@ export default function ProductPage() {
 
   return (
     <Page title={p.name} sub={`${CATEGORY[p.category]} · ${LOCATION[p.storageLocation]}`} back={back}
-      actions={<NavButton label="Editează" onClick={() => setSheet("edit")}><Pencil /></NavButton>}>
+      actions={<NavButton label="Editează" onClick={() => go(`/alimente/${p.id}/editeaza`)}><Pencil /></NavButton>}>
       <div className="surface -mt-1 p-4">
         <div className="flex items-end justify-between gap-3">
           <div>
@@ -53,8 +51,8 @@ export default function ProductPage() {
         </div>
         <div className="mt-4"><StockStatePicker value={p.stockState} onChange={setState} /></div>
         <div className="mt-3 grid grid-cols-2 gap-2.5">
-          <Button variant="secondary" onClick={() => setSheet("use")} disabled={!active.length}><Minus />Am folosit</Button>
-          <Button variant="secondary" onClick={() => setSheet("add")}><Plus />Am cumpărat</Button>
+          <Button variant="secondary" onClick={() => go(`/alimente/${p.id}/folosit`)} disabled={!active.length}><Minus />Am folosit</Button>
+          <Button variant="secondary" onClick={() => go(`/alimente/${p.id}/cumparat`)}><Plus />Am cumpărat</Button>
         </div>
       </div>
 
@@ -76,9 +74,6 @@ export default function ProductPage() {
 
       <div className="group-list"><button className="row text-[16px] text-destructive" onClick={remove}><Trash2 className="h-5 w-5" />Șterge alimentul</button></div>
 
-      <ProductSheet open={sheet === "edit"} onOpenChange={(o) => !o && setSheet("")} product={p} />
-      <AddLotSheet open={sheet === "add"} onOpenChange={(o) => !o && setSheet("")} product={p} />
-      <UseSheet open={sheet === "use"} onOpenChange={(o) => !o && setSheet("")} product={p} />
     </Page>
   );
 }
