@@ -14,7 +14,6 @@ import TodayPage from '@/pages/today';
 const MenuPage = lazy(() => import('@/pages/menu'));
 const RecipesPage = lazy(() => import('@/pages/recipes'));
 const PantryPage = lazy(() => import('@/pages/pantry'));
-const ProductPage = lazy(() => import('@/pages/product'));
 const GroceryPage = lazy(() => import('@/pages/grocery'));
 const HouseholdPage = lazy(() => import('@/pages/household'));
 const NotFound = lazy(() => import('@/pages/not-found'));
@@ -47,7 +46,7 @@ function Router() {
             <Route path="/alimente/:id/editeaza" component={ProductEditPage} />
             <Route path="/alimente/:id/cumparat" component={BoughtPage} />
             <Route path="/alimente/:id/folosit" component={UsedPage} />
-            <Route path="/alimente/:id" component={ProductPage} />
+            <Route path="/alimente/:id">{(p) => <Redirect to={`/alimente?aliment=${p.id}`} replace />}</Route>
             <Route path="/retete/noua" component={RecipeEditPage} />
             <Route path="/retete/adauga" component={AddRecipePage} />
             <Route path="/retete/:id/editeaza" component={RecipeEditPage} />

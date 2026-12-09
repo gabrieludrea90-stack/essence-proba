@@ -81,7 +81,7 @@ function List({ items, onCycle }: { items: PantryProduct[]; onCycle: (p: PantryP
           <button onClick={() => onCycle(p)} className="grid h-[56px] w-[52px] shrink-0 place-items-center" aria-label={`${p.name}: ${STATE_WORD[p.stockState]}. Atinge ca să schimbi.`}>
             <span className="h-3.5 w-3.5 rounded-full ring-[3px] ring-[hsl(var(--card))] [box-shadow:0_0_0_4px_color-mix(in_srgb,currentColor_22%,transparent)]" style={{ background: STATE_COLOR[p.stockState], color: STATE_COLOR[p.stockState] }} />
           </button>
-          <Link href={`/alimente/${p.id}`} className="row-press flex min-h-[56px] min-w-0 flex-1 items-center gap-3 py-2 pr-4">
+          <Link href={`/alimente?aliment=${p.id}`} className="row-press flex min-h-[56px] min-w-0 flex-1 items-center gap-3 py-2 pr-4">
             <span className="min-w-0 flex-1">
               <span className={cn("block truncate text-[16px]", p.stockState === "r" && "text-muted-foreground")}>{p.name}</span>
               <span className="block truncate text-[13px] text-muted-foreground">{p.stockState === "r" ? "terminat · pe listă" : `${amount(p.totalActiveQuantity, p.unit)} · ${LOCATION[p.storageLocation]}`}</span>

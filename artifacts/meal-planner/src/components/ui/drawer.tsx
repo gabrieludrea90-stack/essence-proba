@@ -45,8 +45,8 @@ const DrawerContent = React.forwardRef<
       )}
       {...props}
     >
-      {/* iOS-style grabber: thin, short, translucent */}
-      <div aria-hidden className="absolute left-1/2 top-[7px] z-20 h-[5px] w-9 -translate-x-1/2 rounded-full bg-[rgba(60,60,67,0.3)] dark:bg-[rgba(235,235,245,0.3)]" />
+      {/* Grabber: thickness, distance and color as measured on the iOS app sheet (4px, 5px, white 27% on dark); width 36, the iOS system grabber width (UISheetPresentationController) */}
+      <div aria-hidden className="absolute left-1/2 top-[5px] z-20 h-1 w-9 -translate-x-1/2 rounded-full bg-black/20 dark:bg-white/[0.27]" />
       {children}
     </DrawerPrimitive.Content>
   </DrawerPortal>

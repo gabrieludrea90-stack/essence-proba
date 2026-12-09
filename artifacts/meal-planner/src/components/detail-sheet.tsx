@@ -19,9 +19,9 @@ function CloseButton({ onHero, mobile }: { onHero?: boolean; mobile: boolean }) 
   return mobile ? <DrawerClose asChild>{btn}</DrawerClose> : <SheetClose asChild>{btn}</SheetClose>;
 }
 
-export function DetailSheet({ open, onOpenChange, title, children, hero, footer, hideTitle, tall }: {
+export function DetailSheet({ open, onOpenChange, title, children, hero, footer, hideTitle, tall, leading }: {
   open: boolean; onOpenChange: (o: boolean) => void; title: string; children: ReactNode;
-  hero?: ReactNode; footer?: ReactNode; hideTitle?: boolean; tall?: boolean;
+  hero?: ReactNode; footer?: ReactNode; hideTitle?: boolean; tall?: boolean; leading?: ReactNode;
 }) {
   const mobile = useIsMobile() ?? true;
   const closable = tall || !!hero || !mobile;
@@ -29,7 +29,7 @@ export function DetailSheet({ open, onOpenChange, title, children, hero, footer,
     <div className="absolute right-3 top-3 z-10"><CloseButton onHero mobile={mobile} /></div>
   ) : (
     <div className="relative flex h-14 shrink-0 items-center justify-between gap-2 px-4">
-      <div className="min-w-[30px]" />
+      <div className="flex min-w-[30px] items-center">{leading}</div>
       <div className={cn("absolute left-1/2 max-w-[70%] -translate-x-1/2 truncate text-[17px] font-semibold", hideTitle && "sr-only")}>{title}</div>
       <div className="flex min-w-[30px] justify-end">{closable && <CloseButton mobile={mobile} />}</div>
     </div>

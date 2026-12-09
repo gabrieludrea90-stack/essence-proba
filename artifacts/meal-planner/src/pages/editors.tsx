@@ -157,7 +157,7 @@ export function ProductEditPage() {
   const isNew = !id;
   const k = useKitchen();
   const [, go] = useLocation();
-  const back = useGoBack(isNew ? "/alimente" : `/alimente/${id}`);
+  const back = useGoBack(isNew ? "/alimente" : `/alimente?aliment=${id}`);
   const { data: p } = useGetPantryProduct(Number(id), { query: { enabled: !isNew, queryKey: getGetPantryProductQueryKey(Number(id)) } });
   const create = useCreatePantryProduct(); const update = useUpdatePantryProduct();
   const init = useMemo(() => isNew ? { name: "", category: "produce", storageLocation: "fridge_crisper", unit: "buc", quantity: "1", expiresAt: inDays(7), min: "1", price: "", baby: "", allergens: "", notes: "", auto: true }
@@ -174,7 +174,7 @@ export function ProductEditPage() {
       estimatedUnitPrice: num(f.price) || 0, babySafeMinMonths: f.baby ? Number(f.baby) : null, allergens: split(f.allergens), notes: f.notes.trim() || null };
     if (!isNew) { await update.mutateAsync({ id: p!.id, data: common }); k.refresh(); back(); return; }
     const created = await create.mutateAsync({ data: { ...common, initialLot: num(f.quantity) > 0 ? { quantity: num(f.quantity), purchasedAt: isoDay(), expiresAt: f.expiresAt || inDays(7) } : undefined } });
-    k.refresh(); go(`/alimente/${created.id}`, { replace: true }); toast(`În Alimente: ${created.name}`);
+    k.refresh(); go(`/alimente?aliment=${created.id}`, { replace: true }); toast(`În Alimente: ${created.name}`);
   };
   return (
     <EditorPage title={isNew ? "Aliment nou" : "Editează"} parent="/alimente" onSave={save} canSave={!!f?.name.trim()} saving={create.isPending || update.isPending} dirty={dirty}>
@@ -205,7 +205,7 @@ export function ProductEditPage() {
 export function BoughtPage() {
   const { id } = useParams<{ id: string }>();
   const k = useKitchen();
-  const back = useGoBack(`/alimente/${id}`);
+  const back = useGoBack(`/alimente?aliment=${id}`);
   const { data: p } = useGetPantryProduct(Number(id), { query: { queryKey: getGetPantryProductQueryKey(Number(id)) } });
   const add = useAddProductLot();
   const init = useMemo(() => (p ? { quantity: String(p.lots[0]?.initialQuantity ?? 1), expiresAt: inDays(DEFAULT_DAYS[p.category] ?? 7), price: "", store: "" } : null), [p]);
@@ -216,7 +216,7 @@ export function BoughtPage() {
     k.refresh(); back(); toast(`Adăugat: ${amount(num(f.quantity) || 1, p.unit)} ${p.name.toLowerCase()}`);
   };
   return (
-    <EditorPage title={p ? `Am cumpărat ${p.name.toLowerCase()}` : ""} parent={`/alimente/${id}`} onSave={save} canSave={!!f && num(f.quantity) > 0} saving={add.isPending} dirty={dirty}>
+    <EditorPage title={p ? `Am cumpărat ${p.name.toLowerCase()}` : ""} parent={`/alimente?aliment=${id}`} onSave={save} canSave={!!f && num(f.quantity) > 0} saving={add.isPending} dirty={dirty}>
       {!f || !p ? <ListSkeleton rows={3} /> : <>
         <Field label={`Cât (${unitWord(p.unit)})`}><Input inputMode="decimal" value={f.quantity} onChange={(e) => set({ quantity: e.target.value })} /></Field>
         <Field label="Expiră"><Input type="date" value={f.expiresAt} onChange={(e) => set({ expiresAt: e.target.value })} /></Field>
@@ -423,11 +423,11 @@ export function GroceryItemPage() {
 export function UsedPage() {
   const { id } = useParams<{ id: string }>();
   const k = useKitchen();
-  const back = useGoBack(`/alimente/${id}`);
+  const back = useGoBack(`/alimente?aliment=${id}`);
   const { data: p } = useGetPantryProduct(Number(id), { query: { queryKey: getGetPantryProductQueryKey(Number(id)) } });
   const upd = useUpdateInventoryLot();
   const [q, setQ] = useState("");
-  if (!p) return <EditorPage title="" parent={`/alimente/${id}`}><ListSkeleton rows={2} /></EditorPage>;
+  if (!p) return <EditorPage title="" parent={`/alimente?aliment=${id}`}><ListSkeleton rows={2} /></EditorPage>;
   const active = p.lots.filter((l) => l.status !== "consumed" && l.status !== "discarded" && l.quantity > 0).sort((a, b) => a.expiresAt.localeCompare(b.expiresAt));
   const take = async (all: boolean, discard = false) => {
     let rest = all ? Infinity : num(q);
@@ -446,7 +446,7 @@ export function UsedPage() {
   };
   const presets = p.unit === "g" ? [50, 100, 250] : p.unit === "ml" ? [100, 250, 500] : [1, 2, 3];
   return (
-    <EditorPage title={`Am folosit ${p.name.toLowerCase()}`} parent={`/alimente/${id}`} onSave={() => take(false)} canSave={num(q) > 0} saving={upd.isPending} dirty={!!q}>
+    <EditorPage title={`Am folosit ${p.name.toLowerCase()}`} parent={`/alimente?aliment=${id}`} onSave={() => take(false)} canSave={num(q) > 0} saving={upd.isPending} dirty={!!q}>
       <p className="px-1 text-[15px] text-muted-foreground">Aveți {amount(p.totalActiveQuantity, p.unit)}. Se scade întâi din ce expiră primul.</p>
       <Field label={`Cât, în ${unitWord(p.unit)}`}><Input inputMode="decimal" value={q} onChange={(e) => setQ(e.target.value)} enterKeyHint="done" /></Field>
       <div className="flex gap-2">{presets.map((n) => <button key={n} type="button" className="h-11 flex-1 rounded-xl bg-muted text-[15px] font-medium" onClick={() => setQ(String(n))}>{amount(n, p.unit)}</button>)}</div>

@@ -1,41 +1,47 @@
-// One food: how much there is and until when, its state, the packages bought, and the details.
-import { useState } from "react";
-import { useLocation, useParams } from "wouter";
+// One food, as a sheet over the screen it was opened from (pull down, X or Back closes it):
+// how much there is and until when, its state, the packages bought, and the details.
+// Its place is in the address (?aliment=id), so Back closes it and a link opens it; anything that takes typing is a page.
+import { useLocation } from "wouter";
 import { toast } from "sonner";
 import { Minus, Plus, Pencil, Trash2 } from "lucide-react";
 import {
   type InventoryLot, useGetPantryProduct, getGetPantryProductQueryKey, useDeletePantryProduct, useUpdatePantryProduct, useUpdateInventoryLot,
 } from "@workspace/api-client-react";
-import { Page, NavButton, Section, ListSkeleton, LoadError } from "@/components/page";
+import { Section, ListSkeleton, LoadError } from "@/components/page";
+import { DetailSheet } from "@/components/detail-sheet";
 import { StockStatePicker } from "@/components/choices";
 import { Button } from "@/components/ui/button";
 import { useKitchen } from "@/components/kitchen";
 import { CATEGORY, LOCATION, amount, dateLong, expiry, expiryTone, lei } from "@/lib/ro";
 import { cn } from "@/lib/utils";
 
-export default function ProductPage() {
-  const id = Number(useParams<{ id: string }>().id);
+export function ProductSheet({ id, open, onClose }: { id: number; open: boolean; onClose: () => void }) {
   const [, go] = useLocation();
   const k = useKitchen();
   const { data: p, isLoading, isError, refetch } = useGetPantryProduct(id, { query: { enabled: !!id, queryKey: getGetPantryProductQueryKey(id) } });
   const update = useUpdatePantryProduct();
   const del = useDeletePantryProduct();
-  const back = { href: "/alimente", label: "Alimente" };
+  const onOpenChange = (o: boolean) => { if (!o) onClose(); };
 
-  if (isError) return <Page title="Aliment" back={back}><LoadError onRetry={() => refetch()} /></Page>;
-  if (isLoading || !p) return <Page title="" back={back}><ListSkeleton rows={4} /></Page>;
+  if (isError || isLoading || !p) return (
+    <DetailSheet open={open} onOpenChange={onOpenChange} title="Aliment" tall>
+      {isError ? <LoadError onRetry={() => refetch()} /> : <ListSkeleton rows={4} />}
+    </DetailSheet>
+  );
 
   const active = p.lots.filter((l) => l.status !== "consumed" && l.status !== "discarded" && l.quantity > 0).sort((a, b) => a.expiresAt.localeCompare(b.expiresAt));
   const remove = async () => {
     await del.mutateAsync({ id: p.id });
-    k.refresh(); go("/alimente");
+    k.refresh(); onClose();
     toast(`Șters: ${p.name}`);
   };
   const setState = async (s: "g" | "y" | "r") => { await update.mutateAsync({ id: p.id, data: { stockState: s } }); k.refresh(); if (s === "r") toast(`${p.name} e pe listă`); };
+  // Typing happens on pages: the sheet slides away, and Back from the page brings it back.
+  const toPage = (path: string) => go(path);
 
   return (
-    <Page title={p.name} sub={`${CATEGORY[p.category]} · ${LOCATION[p.storageLocation]}`} back={back}
-      actions={<NavButton label="Editează" onClick={() => go(`/alimente/${p.id}/editeaza`)}><Pencil /></NavButton>}>
+    <DetailSheet open={open} onOpenChange={onOpenChange} title={p.name} tall>
+      <div className="-mt-1 mb-3 text-center text-[13px] text-muted-foreground">{CATEGORY[p.category]} · {LOCATION[p.storageLocation]}</div>
       <div className="surface -mt-1 p-4">
         <div className="flex items-end justify-between gap-3">
           <div>
@@ -51,8 +57,8 @@ export default function ProductPage() {
         </div>
         <div className="mt-4"><StockStatePicker value={p.stockState} onChange={setState} /></div>
         <div className="mt-3 grid grid-cols-2 gap-2.5">
-          <Button variant="secondary" onClick={() => go(`/alimente/${p.id}/folosit`)} disabled={!active.length}><Minus />Am folosit</Button>
-          <Button variant="secondary" onClick={() => go(`/alimente/${p.id}/cumparat`)}><Plus />Am cumpărat</Button>
+          <Button variant="secondary" onClick={() => toPage(`/alimente/${p.id}/folosit`)} disabled={!active.length}><Minus />Am folosit</Button>
+          <Button variant="secondary" onClick={() => toPage(`/alimente/${p.id}/cumparat`)}><Plus />Am cumpărat</Button>
         </div>
       </div>
 
@@ -72,9 +78,12 @@ export default function ProductPage() {
         </div>
       </Section>
 
-      <div className="group-list"><button className="row text-[16px] text-destructive" onClick={remove}><Trash2 className="h-5 w-5" />Șterge alimentul</button></div>
+      <div className="mt-6 grid grid-cols-2 gap-2.5">
+        <button className="surface row-press flex min-h-12 items-center justify-center gap-2 text-[16px] font-medium text-primary" onClick={() => toPage(`/alimente/${p.id}/editeaza`)}><Pencil className="h-[18px] w-[18px]" />Editează</button>
+        <button className="surface row-press flex min-h-12 items-center justify-center gap-2 text-[16px] font-medium text-destructive" onClick={remove}><Trash2 className="h-[18px] w-[18px]" />Șterge</button>
+      </div>
 
-    </Page>
+    </DetailSheet>
   );
 }
 

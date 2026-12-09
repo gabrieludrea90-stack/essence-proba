@@ -1,14 +1,15 @@
 // Back that always lands inside the app: the previous screen when there is one, otherwise the given parent.
 // (The iPhone's own swipe-back gesture uses the same browser history, so both agree.)
 import { useEffect, useRef } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 
 let depth = 0;
 let popping = false;
 if (typeof window !== "undefined") window.addEventListener("popstate", () => { depth = Math.max(0, depth - 1); popping = true; });
 
 export function useTrackHistory() {
-  const [loc] = useLocation();
+  const [path] = useLocation();
+  const loc = `${path}?${useSearch()}`;
   const first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }

@@ -68,7 +68,7 @@ export default function TodayPage() {
         ) : (
           <div className="group-list">
             {soon.slice(0, 5).map((p) => (
-              <Link key={p.id} href={`/alimente/${p.id}`} className="row">
+              <Link key={p.id} href={`/?aliment=${p.id}`} className="row">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[16px]">{p.name}</span>
                   <span className="block truncate text-[13px] text-muted-foreground">{amount(p.totalActiveQuantity, p.unit)} · {LOCATION[p.storageLocation]}</span>
