@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><title>Pagină negăsită</title>
+<script>
+  // Deep links into the Mâncare app (e.g. /essence-proba/pantrywise/retete) come here on GitHub Pages; send them to the app.
+  (function () {
+    var base = "/essence-proba/pantrywise/", p = location.pathname;
+    if (p.indexOf(base) === 0 && p.length > base.length) location.replace(base + "?r=" + encodeURIComponent(p.slice(base.length)) + location.hash);
+  })();
+</script></head>
+<body style="font-family:system-ui;padding:2rem">Pagina nu există. <a href="/essence-proba/">Înapoi</a></body></html>
