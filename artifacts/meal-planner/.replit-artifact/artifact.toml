@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Pantrywise"
+description = "A mobile-first family and college-student meal planner, baby food organizer (6-24 months), lot-level pantry and expiry tracker, and automatic grocery list web app."
+version = "1.0.0"
+id = "artifacts/meal-planner"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23479
+
+[services.development]
+run = "pnpm --filter @workspace/meal-planner run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/meal-planner", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/meal-planner/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23479"
+BASE_PATH = "/"

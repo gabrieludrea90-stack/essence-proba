@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ro">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Mâncare</title>
+    <meta name="description" content="Mâncarea familiei: ce gătim azi, planul săptămânii, alimente și lista de cumpărături." />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#f5f1e8" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Mâncare" />
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="%BASE_URL%icon-180.png" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <script>
+      // GitHub Pages sends deep links (e.g. /pantrywise/retete) to 404.html, which returns here with ?r=; restore the path.
+      (function () { var q = new URLSearchParams(location.search), r = q.get("r");
+        if (r) history.replaceState(null, "", location.pathname.replace(/\/$/, "") + "/" + r.replace(/^\//, "")); })();
+    </script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

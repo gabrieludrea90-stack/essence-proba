@@ -1,0 +1,44 @@
+// Choice rows built from the shadcn ToggleGroup with the shared "chip" style.
+import { Leaf } from "lucide-react";
+import type { HouseholdMember } from "@workspace/api-client-react";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Toggle } from "@/components/ui/toggle";
+import { cn } from "@/lib/utils";
+
+const Dot = ({ color }: { color: string }) => <span aria-hidden className="h-2 w-2 shrink-0 rounded-full ring-1 ring-white/70" style={{ background: color }} />;
+
+export function PeoplePicker({ members, value, onChange, single, className }: {
+  members: Pick<HouseholdMember, "id" | "name" | "avatarColor">[]; value: number[]; onChange: (v: number[]) => void; single?: boolean; className?: string;
+}) {
+  const items = members.map((m) => (
+    <ToggleGroupItem key={m.id} value={String(m.id)} variant="chip" size="chip" aria-label={m.name}>
+      <Dot color={m.avatarColor} />{m.name}
+    </ToggleGroupItem>
+  ));
+  return single
+    ? <ToggleGroup type="single" value={value[0] ? String(value[0]) : ""} onValueChange={(v) => v && onChange([Number(v)])} className={cn("flex-wrap justify-start gap-1.5", className)}>{items}</ToggleGroup>
+    : <ToggleGroup type="multiple" value={value.map(String)} onValueChange={(v) => onChange(v.map(Number))} className={cn("flex-wrap justify-start gap-1.5", className)}>{items}</ToggleGroup>;
+}
+
+export function FastingToggle({ pressed, onChange }: { pressed: boolean; onChange: (p: boolean) => void }) {
+  return <Toggle variant="chip" size="chip" pressed={pressed} onPressedChange={onChange}><Leaf />De post</Toggle>;
+}
+
+export function ChipChoice<T extends string>({ options, value, onChange, className }: {
+  options: ReadonlyArray<readonly [T, string]>; value: T; onChange: (v: T) => void; className?: string;
+}) {
+  return (
+    <ToggleGroup type="single" value={value} onValueChange={(v) => v && onChange(v as T)} className={cn("justify-start gap-1.5", className)}>
+      {options.map(([k, l]) => <ToggleGroupItem key={k} value={k} variant="chip" size="chip" className="shrink-0">{l}</ToggleGroupItem>)}
+    </ToggleGroup>
+  );
+}
+
+const STATES = [["g", "În stoc", "hsl(var(--ok))"], ["y", "Pe terminate", "hsl(var(--warn))"], ["r", "Terminat", "hsl(var(--destructive))"]] as const;
+export function StockStatePicker({ value, onChange }: { value: "g" | "y" | "r"; onChange: (v: "g" | "y" | "r") => void }) {
+  return (
+    <ToggleGroup type="single" value={value} onValueChange={(v) => v && onChange(v as "g")} className="grid grid-cols-3 gap-1.5">
+      {STATES.map(([k, l, c]) => <ToggleGroupItem key={k} value={k} variant="chip" size="chip" className="h-9"><Dot color={c} />{l}</ToggleGroupItem>)}
+    </ToggleGroup>
+  );
+}

@@ -1,0 +1,2269 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Pantrywise API specification — family & student meal planner, baby food tracker, lot-level pantry inventory, and smart grocery list.
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: dashboard
+    description: Dashboard summary and insights
+  - name: members
+    description: Household members, dietary profiles, and baby profiles
+  - name: baby
+    description: Baby allergen introduction and milestone tracking (6-24 months)
+  - name: pantry
+    description: Product sheets and lot-level food inventory
+  - name: meals
+    description: Weekly meal plan, auto-generation, and cook-now rescue suggestions
+  - name: grocery
+    description: Automatic grocery list and pantry checkout
+  - name: settings
+    description: Household budget and planner settings
+  - name: logs
+    description: What each person ate
+  - name: recipes
+    description: The household recipe book
+  - name: ai
+    description: Claude-powered kitchen helpers
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get household dashboard summary
+      responses:
+        "200":
+          description: Dashboard summary with today's meals, expiry alerts, budget, and baby tracker stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /settings:
+    get:
+      operationId: getHouseholdSettings
+      tags: [settings]
+      summary: Get household planner and budget settings
+      responses:
+        "200":
+          description: Household settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdSettings"
+    patch:
+      operationId: updateHouseholdSettings
+      tags: [settings]
+      summary: Update household settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HouseholdSettingsUpdate"
+      responses:
+        "200":
+          description: Updated household settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdSettings"
+
+  /members:
+    get:
+      operationId: listMembers
+      tags: [members]
+      summary: List all household members
+      responses:
+        "200":
+          description: Household members list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HouseholdMember"
+    post:
+      operationId: createMember
+      tags: [members]
+      summary: Add a household member or baby profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberInput"
+      responses:
+        "201":
+          description: Created household member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdMember"
+
+  /members/{id}:
+    get:
+      operationId: getMember
+      tags: [members]
+      summary: Get a household member by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Household member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdMember"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateMember
+      tags: [members]
+      summary: Update a household member
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberUpdate"
+      responses:
+        "200":
+          description: Updated household member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseholdMember"
+    delete:
+      operationId: deleteMember
+      tags: [members]
+      summary: Remove a household member
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /baby/allergens:
+    get:
+      operationId: listBabyAllergens
+      tags: [baby]
+      summary: List baby allergen introduction logs
+      parameters:
+        - name: memberId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Baby allergen logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BabyAllergenLog"
+    post:
+      operationId: createBabyAllergen
+      tags: [baby]
+      summary: Log a baby allergen introduction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AllergenLogInput"
+      responses:
+        "201":
+          description: Created allergen log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BabyAllergenLog"
+
+  /baby/allergens/{id}:
+    patch:
+      operationId: updateBabyAllergen
+      tags: [baby]
+      summary: Update a baby allergen log
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AllergenLogUpdate"
+      responses:
+        "200":
+          description: Updated allergen log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BabyAllergenLog"
+    delete:
+      operationId: deleteBabyAllergen
+      tags: [baby]
+      summary: Delete a baby allergen log
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /pantry/products:
+    get:
+      operationId: listPantryProducts
+      tags: [pantry]
+      summary: List all pantry product sheets with their active and historical lots
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: storageLocation
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: expiryFilter
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, expiring_soon, expired, low_stock]
+      responses:
+        "200":
+          description: List of pantry products with lots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PantryProduct"
+    post:
+      operationId: createPantryProduct
+      tags: [pantry]
+      summary: Create a new pantry product sheet with an optional initial lot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "201":
+          description: Created pantry product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PantryProduct"
+
+  /pantry/products/{id}:
+    get:
+      operationId: getPantryProduct
+      tags: [pantry]
+      summary: Get a single product sheet and all its lots
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Pantry product sheet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PantryProduct"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updatePantryProduct
+      tags: [pantry]
+      summary: Update a product sheet (category, storage location, min stock, notes)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductUpdate"
+      responses:
+        "200":
+          description: Updated pantry product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PantryProduct"
+    delete:
+      operationId: deletePantryProduct
+      tags: [pantry]
+      summary: Delete a product sheet and its lots
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /pantry/products/{id}/lots:
+    post:
+      operationId: addProductLot
+      tags: [pantry]
+      summary: Add a new purchased lot to an existing product sheet
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LotInput"
+      responses:
+        "201":
+          description: Created lot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryLot"
+
+  /pantry/lots/{lotId}:
+    patch:
+      operationId: updateInventoryLot
+      tags: [pantry]
+      summary: Update quantity, expiry, opened date, or status of a specific lot
+      parameters:
+        - name: lotId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LotUpdate"
+      responses:
+        "200":
+          description: Updated lot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryLot"
+    delete:
+      operationId: deleteInventoryLot
+      tags: [pantry]
+      summary: Delete a specific lot
+      parameters:
+        - name: lotId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /meals:
+    get:
+      operationId: listMealPlan
+      tags: [meals]
+      summary: List weekly meal plan entries
+      parameters:
+        - name: weekStart
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Meal plan entries for the week
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MealPlanEntry"
+    post:
+      operationId: createMealEntry
+      tags: [meals]
+      summary: Add a meal to the weekly plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MealEntryInput"
+      responses:
+        "201":
+          description: Created meal plan entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MealPlanEntry"
+
+  /meals/generate:
+    post:
+      operationId: generateWeeklyMenu
+      tags: [meals]
+      summary: Auto-generate a full weekly menu based on member diets, baby age, student schedule, and expiring pantry items
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GeneratePlanInput"
+      responses:
+        "200":
+          description: Generated weekly meal plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeneratePlanResult"
+
+  /meals/cook-now:
+    get:
+      operationId: getCookNowSuggestions
+      tags: [meals]
+      summary: Get quick meal ideas ranked by how many soon-to-expire pantry ingredients they rescue
+      responses:
+        "200":
+          description: Ranked cook-now rescue meal suggestions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CookNowSuggestion"
+
+  /meals/ai-suggest:
+    post:
+      operationId: getAiMealSuggestions
+      tags: [meals]
+      summary: Ask the AI kitchen advisor for tailored meal ideas, expiring-food rescues, or baby-friendly meal adaptations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiSuggestInput"
+      responses:
+        "200":
+          description: Structured AI meal suggestions tailored to household members, baby age, and pantry lots
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiSuggestResult"
+
+  /meals/{id}:
+    patch:
+      operationId: updateMealEntry
+      tags: [meals]
+      summary: Update a meal plan entry or mark it as cooked
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MealEntryUpdate"
+      responses:
+        "200":
+          description: Updated meal plan entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MealPlanEntry"
+    delete:
+      operationId: deleteMealEntry
+      tags: [meals]
+      summary: Delete a meal plan entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /grocery:
+    get:
+      operationId: listGroceryItems
+      tags: [grocery]
+      summary: List all items on the grocery list
+      responses:
+        "200":
+          description: Grocery list items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GroceryItem"
+    post:
+      operationId: createGroceryItem
+      tags: [grocery]
+      summary: Add a manual item to the grocery list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GroceryItemInput"
+      responses:
+        "201":
+          description: Created grocery item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroceryItem"
+
+  /grocery/sync:
+    post:
+      operationId: syncGroceryListFromMenu
+      tags: [grocery]
+      summary: Auto-generate or refresh the grocery list by diffing the weekly menu against current pantry stock and low-stock thresholds
+      responses:
+        "200":
+          description: Synced grocery list summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrocerySyncResult"
+
+  /grocery/checkout:
+    post:
+      operationId: checkoutGroceryItems
+      tags: [grocery]
+      summary: Move all checked grocery items directly into pantry inventory as new purchased lots
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutInput"
+      responses:
+        "200":
+          description: Checkout result with newly created lots
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutResult"
+
+  /grocery/{id}:
+    patch:
+      operationId: updateGroceryItem
+      tags: [grocery]
+      summary: Update or check off a grocery item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GroceryItemUpdate"
+      responses:
+        "200":
+          description: Updated grocery item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroceryItem"
+    delete:
+      operationId: deleteGroceryItem
+      tags: [grocery]
+      summary: Delete a grocery item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /logs:
+    get:
+      operationId: listMealLogs
+      tags: [logs]
+      summary: Meals eaten, per person, for one day
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Meal log entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MealLog"
+    post:
+      operationId: createMealLog
+      tags: [logs]
+      summary: Note what someone ate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MealLogInput"
+      responses:
+        "201":
+          description: Created log entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MealLog"
+
+  /logs/{id}:
+    patch:
+      operationId: updateMealLog
+      tags: [logs]
+      summary: Edit a meal log entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MealLogUpdate"
+      responses:
+        "200":
+          description: Updated log entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MealLog"
+    delete:
+      operationId: deleteMealLog
+      tags: [logs]
+      summary: Remove a meal log entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /recipes:
+    get:
+      operationId: listRecipes
+      tags: [recipes]
+      summary: The household recipe book, each with what is in stock
+      responses:
+        "200":
+          description: Recipes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Recipe"
+    post:
+      operationId: createRecipe
+      tags: [recipes]
+      summary: Save a recipe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecipeDraft"
+      responses:
+        "201":
+          description: Saved recipe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recipe"
+
+  /recipes/{id}:
+    get:
+      operationId: getRecipe
+      tags: [recipes]
+      summary: One recipe
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Recipe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recipe"
+    patch:
+      operationId: updateRecipe
+      tags: [recipes]
+      summary: Edit a recipe
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecipeDraft"
+      responses:
+        "200":
+          description: Updated recipe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recipe"
+    delete:
+      operationId: deleteRecipe
+      tags: [recipes]
+      summary: Delete a recipe
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /ai/ideas:
+    post:
+      operationId: aiIdeas
+      tags: [ai]
+      summary: Three dishes to cook now from what is in stock
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiIdeasInput"
+      responses:
+        "200":
+          description: Ideas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiRecipesResult"
+
+  /ai/adapt:
+    post:
+      operationId: aiAdaptRecipe
+      tags: [ai]
+      summary: Adapt a recipe (for the child, fasting, what is in stock, faster, more servings)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiAdaptInput"
+      responses:
+        "200":
+          description: Adapted recipe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipeDraft"
+
+  /ai/recipe:
+    post:
+      operationId: aiWriteRecipe
+      tags: [ai]
+      summary: Write a recipe from a short description
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiWriteRecipeInput"
+      responses:
+        "200":
+          description: Recipe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipeDraft"
+
+  /ai/parse-food:
+    post:
+      operationId: aiParseFood
+      tags: [ai]
+      summary: Read foods from free text or a receipt photo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiParseFoodInput"
+      responses:
+        "200":
+          description: Foods found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParsedFoodResult"
+
+  /ai/shopping:
+    post:
+      operationId: aiShoppingSuggestions
+      tags: [ai]
+      summary: What to buy, from stock, plan and what is running out
+      responses:
+        "200":
+          description: Suggestions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingSuggestionsResult"
+
+  /pantry/quick-add:
+    post:
+      operationId: quickAddFoods
+      tags: [pantry]
+      summary: Add several foods at once as new lots, ticking them off the grocery list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuickAddInput"
+      responses:
+        "200":
+          description: Products touched
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PantryProduct"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    HouseholdSettings:
+      type: object
+      properties:
+        id:
+          type: integer
+        householdName:
+          type: string
+        language:
+          type: string
+          enum: [en, ro]
+        weeklyBudget:
+          type: number
+        currency:
+          type: string
+        defaultPrepTimeMaxMinutes:
+          type: integer
+        prioritizeExpiring:
+          type: boolean
+        includeBabyMeals:
+          type: boolean
+        batchCookDays:
+          type: array
+          items:
+            type: string
+        principles:
+          type: string
+      required:
+        - principles
+        - id
+        - householdName
+        - language
+        - weeklyBudget
+        - currency
+        - defaultPrepTimeMaxMinutes
+        - prioritizeExpiring
+        - includeBabyMeals
+        - batchCookDays
+
+    HouseholdSettingsUpdate:
+      type: object
+      properties:
+        principles:
+          type: string
+        householdName:
+          type: string
+        language:
+          type: string
+          enum: [en, ro]
+        weeklyBudget:
+          type: number
+        currency:
+          type: string
+        defaultPrepTimeMaxMinutes:
+          type: integer
+        prioritizeExpiring:
+          type: boolean
+        includeBabyMeals:
+          type: boolean
+        batchCookDays:
+          type: array
+          items:
+            type: string
+
+    HouseholdMember:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        role:
+          type: string
+          enum: [student, adult, child, baby]
+        avatarColor:
+          type: string
+        dietaryRestrictions:
+          type: array
+          items:
+            type: string
+        allergies:
+          type: array
+          items:
+            type: string
+        dislikes:
+          type: array
+          items:
+            type: string
+        favoriteCuisines:
+          type: array
+          items:
+            type: string
+        dailyCalorieTarget:
+          type: ["integer", "null"]
+        scheduleNote:
+          type: ["string", "null"]
+        babyAgeMonths:
+          type: ["integer", "null"]
+        feedingStage:
+          type: ["string", "null"]
+          enum: [purees_6_8m, mashed_finger_9_11m, toddler_table_12_24m, null]
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - role
+        - avatarColor
+        - dietaryRestrictions
+        - allergies
+        - dislikes
+        - favoriteCuisines
+        - dailyCalorieTarget
+        - scheduleNote
+        - babyAgeMonths
+        - feedingStage
+        - createdAt
+
+    MemberInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        role:
+          type: string
+          enum: [student, adult, child, baby]
+        avatarColor:
+          type: string
+        dietaryRestrictions:
+          type: array
+          items:
+            type: string
+        allergies:
+          type: array
+          items:
+            type: string
+        dislikes:
+          type: array
+          items:
+            type: string
+        favoriteCuisines:
+          type: array
+          items:
+            type: string
+        dailyCalorieTarget:
+          type: ["integer", "null"]
+        scheduleNote:
+          type: ["string", "null"]
+        babyAgeMonths:
+          type: ["integer", "null"]
+        feedingStage:
+          type: ["string", "null"]
+          enum: [purees_6_8m, mashed_finger_9_11m, toddler_table_12_24m, null]
+      required:
+        - name
+        - role
+
+    MemberUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        role:
+          type: string
+          enum: [student, adult, child, baby]
+        avatarColor:
+          type: string
+        dietaryRestrictions:
+          type: array
+          items:
+            type: string
+        allergies:
+          type: array
+          items:
+            type: string
+        dislikes:
+          type: array
+          items:
+            type: string
+        favoriteCuisines:
+          type: array
+          items:
+            type: string
+        dailyCalorieTarget:
+          type: ["integer", "null"]
+        scheduleNote:
+          type: ["string", "null"]
+        babyAgeMonths:
+          type: ["integer", "null"]
+        feedingStage:
+          type: ["string", "null"]
+          enum: [purees_6_8m, mashed_finger_9_11m, toddler_table_12_24m, null]
+
+    BabyAllergenLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        memberId:
+          type: integer
+        allergen:
+          type: string
+        introducedAt:
+          type: string
+        exposureCount:
+          type: integer
+        reactionStatus:
+          type: string
+          enum: [no_reaction, mild_watch, reaction_avoid]
+        textureServed:
+          type: string
+        notes:
+          type: ["string", "null"]
+      required:
+        - id
+        - memberId
+        - allergen
+        - introducedAt
+        - exposureCount
+        - reactionStatus
+        - textureServed
+        - notes
+
+    AllergenLogInput:
+      type: object
+      properties:
+        memberId:
+          type: integer
+        allergen:
+          type: string
+          minLength: 1
+        introducedAt:
+          type: string
+        exposureCount:
+          type: integer
+        reactionStatus:
+          type: string
+          enum: [no_reaction, mild_watch, reaction_avoid]
+        textureServed:
+          type: string
+        notes:
+          type: ["string", "null"]
+      required:
+        - memberId
+        - allergen
+        - introducedAt
+
+    AllergenLogUpdate:
+      type: object
+      properties:
+        exposureCount:
+          type: integer
+        reactionStatus:
+          type: string
+          enum: [no_reaction, mild_watch, reaction_avoid]
+        textureServed:
+          type: string
+        notes:
+          type: ["string", "null"]
+
+    InventoryLot:
+      type: object
+      properties:
+        id:
+          type: integer
+        productId:
+          type: integer
+        lotCode:
+          type: string
+        purchasedAt:
+          type: string
+        expiresAt:
+          type: string
+        openedAt:
+          type: ["string", "null"]
+        quantity:
+          type: number
+        initialQuantity:
+          type: number
+        status:
+          type: string
+          enum: [fresh, expiring_soon, expired, consumed, discarded]
+        purchasePrice:
+          type: ["number", "null"]
+        storeName:
+          type: ["string", "null"]
+        daysUntilExpiry:
+          type: integer
+      required:
+        - id
+        - productId
+        - lotCode
+        - purchasedAt
+        - expiresAt
+        - openedAt
+        - quantity
+        - initialQuantity
+        - status
+        - purchasePrice
+        - storeName
+        - daysUntilExpiry
+
+    PantryProduct:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        brand:
+          type: ["string", "null"]
+        category:
+          type: string
+          enum: [produce, dairy_eggs, meat_fish, grains_pasta, pantry_staples, frozen, snacks_drinks, baby_food, condiments_spices, leftovers]
+        storageLocation:
+          type: string
+          enum: [fridge_top, fridge_middle, fridge_crisper, fridge_door, freezer, pantry_shelf, counter, baby_station]
+        unit:
+          type: string
+        minStockThreshold:
+          type: number
+        estimatedUnitPrice:
+          type: number
+        allergens:
+          type: array
+          items:
+            type: string
+        babySafeMinMonths:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+        totalActiveQuantity:
+          type: number
+        nearestExpiryDate:
+          type: ["string", "null"]
+        nearestDaysUntilExpiry:
+          type: ["integer", "null"]
+        isLowStock:
+          type: boolean
+        stockState:
+          type: string
+          enum: [g, y, r]
+        lots:
+          type: array
+          items:
+            $ref: "#/components/schemas/InventoryLot"
+      required:
+        - id
+        - name
+        - brand
+        - category
+        - storageLocation
+        - unit
+        - minStockThreshold
+        - estimatedUnitPrice
+        - allergens
+        - babySafeMinMonths
+        - notes
+        - totalActiveQuantity
+        - nearestExpiryDate
+        - nearestDaysUntilExpiry
+        - isLowStock
+        - stockState
+        - lots
+
+    LotInput:
+      type: object
+      properties:
+        lotCode:
+          type: string
+        purchasedAt:
+          type: string
+        expiresAt:
+          type: string
+        openedAt:
+          type: ["string", "null"]
+        quantity:
+          type: number
+        purchasePrice:
+          type: ["number", "null"]
+        storeName:
+          type: ["string", "null"]
+      required:
+        - purchasedAt
+        - expiresAt
+        - quantity
+
+    LotUpdate:
+      type: object
+      properties:
+        lotCode:
+          type: string
+        purchasedAt:
+          type: string
+        expiresAt:
+          type: string
+        openedAt:
+          type: ["string", "null"]
+        quantity:
+          type: number
+        status:
+          type: string
+          enum: [fresh, expiring_soon, expired, consumed, discarded]
+        purchasePrice:
+          type: ["number", "null"]
+        storeName:
+          type: ["string", "null"]
+
+    ProductInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        brand:
+          type: ["string", "null"]
+        category:
+          type: string
+          enum: [produce, dairy_eggs, meat_fish, grains_pasta, pantry_staples, frozen, snacks_drinks, baby_food, condiments_spices, leftovers]
+        storageLocation:
+          type: string
+          enum: [fridge_top, fridge_middle, fridge_crisper, fridge_door, freezer, pantry_shelf, counter, baby_station]
+        unit:
+          type: string
+        minStockThreshold:
+          type: number
+        estimatedUnitPrice:
+          type: number
+        allergens:
+          type: array
+          items:
+            type: string
+        babySafeMinMonths:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+        initialLot:
+          $ref: "#/components/schemas/LotInput"
+      required:
+        - name
+        - category
+        - storageLocation
+        - unit
+
+    ProductUpdate:
+      type: object
+      properties:
+        stockState:
+          type: ["string", "null"]
+          enum: [g, y, r, null]
+        name:
+          type: string
+        brand:
+          type: ["string", "null"]
+        category:
+          type: string
+          enum: [produce, dairy_eggs, meat_fish, grains_pasta, pantry_staples, frozen, snacks_drinks, baby_food, condiments_spices, leftovers]
+        storageLocation:
+          type: string
+          enum: [fridge_top, fridge_middle, fridge_crisper, fridge_door, freezer, pantry_shelf, counter, baby_station]
+        unit:
+          type: string
+        minStockThreshold:
+          type: number
+        estimatedUnitPrice:
+          type: number
+        allergens:
+          type: array
+          items:
+            type: string
+        babySafeMinMonths:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+
+    MealIngredient:
+      type: object
+      properties:
+        name:
+          type: string
+        quantity:
+          type: number
+        unit:
+          type: string
+        category:
+          type: string
+        inPantry:
+          type: boolean
+      required:
+        - name
+        - quantity
+        - unit
+        - category
+        - inPantry
+
+    MealPlanEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        weekStart:
+          type: string
+        dayOfWeek:
+          type: string
+          enum: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
+        mealType:
+          type: string
+          enum: [breakfast, lunch, dinner, snack, baby_meal]
+        title:
+          type: string
+        description:
+          type: string
+        prepMinutes:
+          type: integer
+        servings:
+          type: integer
+        estimatedCost:
+          type: number
+        caloriesPerServing:
+          type: integer
+        tags:
+          type: array
+          items:
+            type: string
+        ingredients:
+          type: array
+          items:
+            $ref: "#/components/schemas/MealIngredient"
+        memberIds:
+          type: array
+          items:
+            type: integer
+        babyAdaptation:
+          type: ["string", "null"]
+        babySafetyWarnings:
+          type: array
+          items:
+            type: string
+        usesExpiringItems:
+          type: array
+          items:
+            type: string
+        isBatchCook:
+          type: boolean
+        isCooked:
+          type: boolean
+      required:
+        - id
+        - weekStart
+        - dayOfWeek
+        - mealType
+        - title
+        - description
+        - prepMinutes
+        - servings
+        - estimatedCost
+        - caloriesPerServing
+        - tags
+        - ingredients
+        - memberIds
+        - babyAdaptation
+        - babySafetyWarnings
+        - usesExpiringItems
+        - isBatchCook
+        - isCooked
+
+    MealEntryInput:
+      type: object
+      properties:
+        weekStart:
+          type: string
+        dayOfWeek:
+          type: string
+          enum: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
+        mealType:
+          type: string
+          enum: [breakfast, lunch, dinner, snack, baby_meal]
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        prepMinutes:
+          type: integer
+        servings:
+          type: integer
+        estimatedCost:
+          type: number
+        caloriesPerServing:
+          type: integer
+        tags:
+          type: array
+          items:
+            type: string
+        ingredients:
+          type: array
+          items:
+            $ref: "#/components/schemas/MealIngredient"
+        memberIds:
+          type: array
+          items:
+            type: integer
+        babyAdaptation:
+          type: ["string", "null"]
+        babySafetyWarnings:
+          type: array
+          items:
+            type: string
+        isBatchCook:
+          type: boolean
+      required:
+        - weekStart
+        - dayOfWeek
+        - mealType
+        - title
+
+    MealEntryUpdate:
+      type: object
+      properties:
+        dayOfWeek:
+          type: string
+          enum: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
+        mealType:
+          type: string
+          enum: [breakfast, lunch, dinner, snack, baby_meal]
+        title:
+          type: string
+        description:
+          type: string
+        prepMinutes:
+          type: integer
+        servings:
+          type: integer
+        estimatedCost:
+          type: number
+        caloriesPerServing:
+          type: integer
+        tags:
+          type: array
+          items:
+            type: string
+        ingredients:
+          type: array
+          items:
+            $ref: "#/components/schemas/MealIngredient"
+        memberIds:
+          type: array
+          items:
+            type: integer
+        babyAdaptation:
+          type: ["string", "null"]
+        isBatchCook:
+          type: boolean
+        isCooked:
+          type: boolean
+        deductFromPantry:
+          type: boolean
+
+    GeneratePlanInput:
+      type: object
+      properties:
+        weekStart:
+          type: string
+        maxPrepMinutes:
+          type: integer
+        prioritizeExpiring:
+          type: boolean
+        includeBabyMeals:
+          type: boolean
+        budgetTarget:
+          type: number
+        studentQuickWeeknights:
+          type: boolean
+      required:
+        - weekStart
+
+    GeneratePlanResult:
+      type: object
+      properties:
+        weekStart:
+          type: string
+        mealsCreated:
+          type: integer
+        expiringItemsUsed:
+          type: array
+          items:
+            type: string
+        estimatedWeeklyCost:
+          type: number
+        aiPowered:
+          type: boolean
+        aiNote:
+          type: ["string", "null"]
+        meals:
+          type: array
+          items:
+            $ref: "#/components/schemas/MealPlanEntry"
+      required:
+        - weekStart
+        - mealsCreated
+        - expiringItemsUsed
+        - estimatedWeeklyCost
+        - aiPowered
+        - aiNote
+        - meals
+
+    AiSuggestInput:
+      type: object
+      properties:
+        prompt:
+          type: string
+          minLength: 1
+        focus:
+          type: string
+          enum: [expiring_rescue, quick_student, baby_friendly, budget_batch, custom]
+        maxPrepMinutes:
+          type: integer
+      required:
+        - prompt
+
+    AiMealIdea:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        prepMinutes:
+          type: integer
+        estimatedCost:
+          type: number
+        caloriesPerServing:
+          type: integer
+        mealType:
+          type: string
+          enum: [breakfast, lunch, dinner, snack, baby_meal]
+        tags:
+          type: array
+          items:
+            type: string
+        ingredients:
+          type: array
+          items:
+            $ref: "#/components/schemas/MealIngredient"
+        usesExpiringItems:
+          type: array
+          items:
+            type: string
+        babyAdaptation:
+          type: ["string", "null"]
+        babySafetyWarnings:
+          type: array
+          items:
+            type: string
+      required:
+        - title
+        - description
+        - prepMinutes
+        - estimatedCost
+        - caloriesPerServing
+        - mealType
+        - tags
+        - ingredients
+        - usesExpiringItems
+        - babyAdaptation
+        - babySafetyWarnings
+
+    AiSuggestResult:
+      type: object
+      properties:
+        summary:
+          type: string
+        aiPowered:
+          type: boolean
+        ideas:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiMealIdea"
+      required:
+        - summary
+        - aiPowered
+        - ideas
+
+    CookNowSuggestion:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        prepMinutes:
+          type: integer
+        estimatedCost:
+          type: number
+        rescuedItems:
+          type: array
+          items:
+            type: string
+        missingIngredients:
+          type: array
+          items:
+            type: string
+        babyAdaptation:
+          type: ["string", "null"]
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+        - id
+        - title
+        - description
+        - prepMinutes
+        - estimatedCost
+        - rescuedItems
+        - missingIngredients
+        - babyAdaptation
+        - tags
+
+    GroceryItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        category:
+          type: string
+          enum: [produce, dairy_eggs, meat_fish, grains_pasta, pantry_staples, frozen, snacks_drinks, baby_food, condiments_spices, leftovers]
+        storageLocationHint:
+          type: string
+          enum: [fridge_top, fridge_middle, fridge_crisper, fridge_door, freezer, pantry_shelf, counter, baby_station]
+        quantity:
+          type: number
+        unit:
+          type: string
+        estimatedPrice:
+          type: number
+        checked:
+          type: boolean
+        isAutoGenerated:
+          type: boolean
+        neededForMeals:
+          type: array
+          items:
+            type: string
+        productId:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+      required:
+        - id
+        - name
+        - category
+        - storageLocationHint
+        - quantity
+        - unit
+        - estimatedPrice
+        - checked
+        - isAutoGenerated
+        - neededForMeals
+        - productId
+        - notes
+
+    GroceryItemInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        category:
+          type: string
+          enum: [produce, dairy_eggs, meat_fish, grains_pasta, pantry_staples, frozen, snacks_drinks, baby_food, condiments_spices, leftovers]
+        storageLocationHint:
+          type: string
+          enum: [fridge_top, fridge_middle, fridge_crisper, fridge_door, freezer, pantry_shelf, counter, baby_station]
+        quantity:
+          type: number
+        unit:
+          type: string
+        estimatedPrice:
+          type: number
+        notes:
+          type: ["string", "null"]
+      required:
+        - name
+        - category
+        - quantity
+        - unit
+
+    GroceryItemUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+          enum: [produce, dairy_eggs, meat_fish, grains_pasta, pantry_staples, frozen, snacks_drinks, baby_food, condiments_spices, leftovers]
+        storageLocationHint:
+          type: string
+          enum: [fridge_top, fridge_middle, fridge_crisper, fridge_door, freezer, pantry_shelf, counter, baby_station]
+        quantity:
+          type: number
+        unit:
+          type: string
+        estimatedPrice:
+          type: number
+        checked:
+          type: boolean
+        notes:
+          type: ["string", "null"]
+
+    GrocerySyncResult:
+      type: object
+      properties:
+        addedCount:
+          type: integer
+        updatedCount:
+          type: integer
+        coveredByPantryCount:
+          type: integer
+        totalEstimatedCost:
+          type: number
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/GroceryItem"
+      required:
+        - addedCount
+        - updatedCount
+        - coveredByPantryCount
+        - totalEstimatedCost
+        - items
+
+    CheckoutInput:
+      type: object
+      properties:
+        storeName:
+          type: ["string", "null"]
+        purchasedAt:
+          type: string
+      required:
+        - purchasedAt
+
+    CheckoutResult:
+      type: object
+      properties:
+        checkedOutCount:
+          type: integer
+        lotsCreated:
+          type: integer
+        totalSpent:
+          type: number
+      required:
+        - checkedOutCount
+        - lotsCreated
+        - totalSpent
+
+    ExpiringLotAlert:
+      type: object
+      properties:
+        lotId:
+          type: integer
+        productId:
+          type: integer
+        productName:
+          type: string
+        category:
+          type: string
+        storageLocation:
+          type: string
+        lotCode:
+          type: string
+        quantity:
+          type: number
+        unit:
+          type: string
+        expiresAt:
+          type: string
+        daysUntilExpiry:
+          type: integer
+        status:
+          type: string
+      required:
+        - lotId
+        - productId
+        - productName
+        - category
+        - storageLocation
+        - lotCode
+        - quantity
+        - unit
+        - expiresAt
+        - daysUntilExpiry
+        - status
+
+    DashboardSummary:
+      type: object
+      properties:
+        householdName:
+          type: string
+        todayDayOfWeek:
+          type: string
+        memberCount:
+          type: integer
+        hasBabyMember:
+          type: boolean
+        babySummary:
+          type: ["object", "null"]
+          properties:
+            memberId:
+              type: integer
+            name:
+              type: string
+            ageMonths:
+              type: integer
+            feedingStage:
+              type: string
+            allergensIntroducedCount:
+              type: integer
+            allergensTargetCount:
+              type: integer
+          required:
+            - memberId
+            - name
+            - ageMonths
+            - feedingStage
+            - allergensIntroducedCount
+            - allergensTargetCount
+        todayMeals:
+          type: array
+          items:
+            $ref: "#/components/schemas/MealPlanEntry"
+        expiringSoonAlerts:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExpiringLotAlert"
+        lowStockCount:
+          type: integer
+        totalActiveLots:
+          type: integer
+        groceryTotalItems:
+          type: integer
+        groceryCheckedItems:
+          type: integer
+        groceryEstimatedTotal:
+          type: number
+        weeklyBudget:
+          type: number
+        weeklyPlannedCost:
+          type: number
+        currency:
+          type: string
+        consumedLotsCount:
+          type: integer
+        discardedLotsCount:
+          type: integer
+        wasteSavedRate:
+          type: integer
+        storageBreakdown:
+          type: array
+          items:
+            type: object
+            properties:
+              location:
+                type: string
+              count:
+                type: integer
+            required:
+              - location
+              - count
+      required:
+        - householdName
+        - todayDayOfWeek
+        - memberCount
+        - hasBabyMember
+        - babySummary
+        - todayMeals
+        - expiringSoonAlerts
+        - lowStockCount
+        - totalActiveLots
+        - groceryTotalItems
+        - groceryCheckedItems
+        - groceryEstimatedTotal
+        - weeklyBudget
+        - weeklyPlannedCost
+        - currency
+        - consumedLotsCount
+        - discardedLotsCount
+        - wasteSavedRate
+        - storageBreakdown
+
+    MealLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+        memberId:
+          type: integer
+        title:
+          type: string
+        mealType:
+          type: string
+          enum: [breakfast, lunch, dinner, snack]
+        time:
+          type: string
+        recipeId:
+          type: ["integer", "null"]
+      required: [id, date, memberId, title, mealType, time, recipeId]
+
+    MealLogInput:
+      type: object
+      properties:
+        date:
+          type: string
+        memberId:
+          type: integer
+        title:
+          type: string
+          minLength: 1
+        mealType:
+          type: string
+          enum: [breakfast, lunch, dinner, snack]
+        time:
+          type: string
+        recipeId:
+          type: ["integer", "null"]
+      required: [date, memberId, title, mealType, time]
+
+    MealLogUpdate:
+      type: object
+      properties:
+        memberId:
+          type: integer
+        title:
+          type: string
+          minLength: 1
+        mealType:
+          type: string
+          enum: [breakfast, lunch, dinner, snack]
+        time:
+          type: string
+
+    RecipeIngredient:
+      type: object
+      properties:
+        name:
+          type: string
+        quantity:
+          type: string
+      required: [name, quantity]
+
+    RecipeDraft:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        prepMinutes:
+          type: integer
+        servings:
+          type: integer
+        isFasting:
+          type: boolean
+        forBaby:
+          type: boolean
+        isBreakfast:
+          type: boolean
+        ingredients:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecipeIngredient"
+        steps:
+          type: array
+          items:
+            type: string
+        babyNote:
+          type: string
+        source:
+          type: string
+          enum: [book, ai]
+      required: [title, description, prepMinutes, servings, isFasting, forBaby, isBreakfast, ingredients, steps, babyNote, source]
+
+    Recipe:
+      allOf:
+        - $ref: "#/components/schemas/RecipeDraft"
+        - type: object
+          properties:
+            id:
+              type: integer
+            haveCount:
+              type: integer
+            missing:
+              type: array
+              items:
+                type: string
+          required: [id, haveCount, missing]
+
+    AiIdeasInput:
+      type: object
+      properties:
+        memberIds:
+          type: array
+          items:
+            type: integer
+        fasting:
+          type: boolean
+        wish:
+          type: string
+
+    AiRecipesResult:
+      type: object
+      properties:
+        recipes:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecipeDraft"
+      required: [recipes]
+
+    AiAdaptInput:
+      type: object
+      properties:
+        recipe:
+          $ref: "#/components/schemas/RecipeDraft"
+        how:
+          type: string
+          minLength: 1
+      required: [recipe, how]
+
+    AiWriteRecipeInput:
+      type: object
+      properties:
+        description:
+          type: string
+          minLength: 1
+      required: [description]
+
+    AiParseFoodInput:
+      type: object
+      properties:
+        text:
+          type: string
+        imageBase64:
+          type: string
+        imageType:
+          type: string
+
+    ParsedFood:
+      type: object
+      properties:
+        name:
+          type: string
+        quantity:
+          type: number
+        unit:
+          type: string
+        category:
+          type: string
+          enum: [produce, dairy_eggs, meat_fish, grains_pasta, pantry_staples, frozen, snacks_drinks, baby_food, condiments_spices, leftovers]
+        storageLocation:
+          type: string
+          enum: [fridge_top, fridge_middle, fridge_crisper, fridge_door, freezer, pantry_shelf, counter, baby_station]
+        expiresInDays:
+          type: ["integer", "null"]
+      required: [name, quantity, unit, category, storageLocation, expiresInDays]
+
+    ParsedFoodResult:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ParsedFood"
+      required: [items]
+
+    QuickAddInput:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ParsedFood"
+      required: [items]
+
+    ShoppingSuggestion:
+      type: object
+      properties:
+        name:
+          type: string
+        reason:
+          type: string
+        category:
+          type: string
+          enum: [produce, dairy_eggs, meat_fish, grains_pasta, pantry_staples, frozen, snacks_drinks, baby_food, condiments_spices, leftovers]
+      required: [name, reason, category]
+
+    ShoppingSuggestionsResult:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShoppingSuggestion"
+      required: [items]
