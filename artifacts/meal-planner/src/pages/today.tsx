@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Plate } from "@/lib/plate";
 import { useKitchen } from "@/components/kitchen";
 import { useFastingToday } from "@/components/ai-sheets";
-import { MealComposer } from "@/components/inline-edit";
+import { MealSheet } from "@/components/inline-edit";
 import { isoDay, mealNow, nextMeal, nowTime, todayDay, weekStartOf } from "@/lib/kitchen";
 import { LOCATION, MEAL, MEALS, amount, expiry, expiryTone, greeting, todayLong } from "@/lib/ro";
 import { cn } from "@/lib/utils";
@@ -155,7 +155,7 @@ function Eaten({ date }: { date: string }) {
   };
   return (
     <Section title="Mâncat azi">
-      {isLoading ? <ListSkeleton rows={2} /> : (groups.length > 0 || !writing) && (
+      {isLoading ? <ListSkeleton rows={2} /> : (
         <div className="group-list">
           {groups.map((ls) => (
             <div key={ls[0].id} className="row">
@@ -167,10 +167,10 @@ function Eaten({ date }: { date: string }) {
               <button className="text-[14px] text-muted-foreground" onClick={() => remove(ls)} aria-label={`Șterge ${ls[0].title}`}>Șterge</button>
             </div>
           ))}
-          {!writing && <button className="row text-[16px] text-primary" onClick={() => setWriting(true)}><Plus className="h-5 w-5" />Notează o masă</button>}
+          <button className="row text-[16px] text-primary" onClick={() => setWriting(true)}><Plus className="h-5 w-5" />Notează o masă</button>
         </div>
       )}
-      {writing && <MealComposer onDone={() => setWriting(false)} first={!groups.length} />}
+      <MealSheet open={writing} onOpenChange={setWriting} />
     </Section>
   );
 }

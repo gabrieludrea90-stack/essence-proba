@@ -2,7 +2,7 @@
 // Small sheets close by pulling down or tapping outside, so they carry no button; tall ones (a recipe, a long list) keep a small X.
 // Anything with typing is not a sheet but a page (EditorPage), where Safari handles the keyboard.
 import { useRef, useState, type ReactNode } from "react";
-import { Ellipsis, X } from "lucide-react";
+import { Check, Ellipsis, Loader2, X } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Drawer, DrawerContent, DrawerTitle, DrawerClose } from "@/components/ui/drawer";
@@ -50,12 +50,24 @@ function MoreMenu({ items, onHero }: { items: MenuItem[]; onHero?: boolean }) {
 
 // Header layout, as in Apple's sheets (Cancel/Close on the leading edge) and Material's app bars (close icon leading, overflow at the far end):
 // X on the left, title in the middle, ⋯ on the right.
-export function DetailSheet({ open, onOpenChange, title, children, hero, footer, hideTitle, tall, menu }: {
+export type Confirm = { label: string; onClick: () => void; disabled?: boolean; busy?: boolean };
+
+/** A form sheet's confirm button (iOS: Cancel/X leading, Done/✓ trailing): same size as the X, filled when it can be used. */
+function ConfirmButton({ c }: { c: Confirm }) {
+  return (
+    <button type="button" aria-label={c.label} onClick={c.onClick} disabled={c.disabled || c.busy}
+      className="grid h-[30px] w-[30px] place-items-center rounded-full bg-primary text-primary-foreground transition-colors disabled:bg-muted disabled:text-muted-foreground">
+      {c.busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" strokeWidth={2.6} />}
+    </button>
+  );
+}
+
+export function DetailSheet({ open, onOpenChange, title, children, hero, footer, hideTitle, tall, menu, confirm }: {
   open: boolean; onOpenChange: (o: boolean) => void; title: string; children: ReactNode;
-  hero?: ReactNode; footer?: ReactNode; hideTitle?: boolean; tall?: boolean; menu?: MenuItem[];
+  hero?: ReactNode; footer?: ReactNode; hideTitle?: boolean; tall?: boolean; menu?: MenuItem[]; confirm?: Confirm;
 }) {
   const mobile = useIsMobile() ?? true;
-  const closable = tall || !!hero || !mobile;
+  const closable = tall || !!hero || !mobile || !!confirm;
   // With a picture on top: once it scrolls away, a solid bar with the title takes its place (like the app's pages),
   // so the grabber and the X never sit on top of text.
   const heroRef = useRef<HTMLDivElement>(null);
@@ -75,7 +87,7 @@ export function DetailSheet({ open, onOpenChange, title, children, hero, footer,
     <div className="relative flex h-14 shrink-0 items-center justify-between gap-2 px-4">
       <div className="flex min-w-[30px] items-center">{closable && <CloseButton mobile={mobile} />}</div>
       <div className={cn("absolute left-1/2 max-w-[70%] -translate-x-1/2 truncate text-[17px] font-semibold", hideTitle && "sr-only")}>{title}</div>
-      <div className="flex min-w-[30px] justify-end">{menu?.length ? <MoreMenu items={menu} /> : null}</div>
+      <div className="flex min-w-[30px] justify-end">{confirm ? <ConfirmButton c={confirm} /> : menu?.length ? <MoreMenu items={menu} /> : null}</div>
     </div>
   );
   const body = (

@@ -58,7 +58,7 @@ export default function HouseholdPage() {
       {babies.map((b) => <BabySection key={b.id} baby={b} />)}
 
       <Section title="Regulile casei" hint="Asistentul le respectă în idei, în plan și în rețetele scrise de el.">
-        {settings && <InlineNote value={settings.principles} placeholder="Scrie ce contează la voi: zile de post, ce evitați, ce preferați." saving={saveSettings.isPending}
+        {settings && <InlineNote value={settings.principles} placeholder="Scrie ce contează la voi: zile de post, ce evitați, ce preferați."
           onCommit={async (v) => { await saveSettings.mutateAsync({ data: { principles: v } }); k.refresh(); }} />}
       </Section>
 
