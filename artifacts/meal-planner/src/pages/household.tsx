@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { useKitchen } from "@/components/kitchen";
+import { InlineNote, InlineRowField } from "@/components/inline-edit";
 import { supabase, LOCAL } from "@/lib/backend";
 import { aiErrorText, isoDay } from "@/lib/kitchen";
 import { ALLERGEN_STATUS, ALLERGEN_TONE, ROLE, count, dayWord, lei } from "@/lib/ro";
@@ -28,6 +29,8 @@ const split = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 export default function HouseholdPage() {
   const { data: members, isLoading } = useListMembers();
   const { data: settings } = useGetHouseholdSettings();
+  const saveSettings = useUpdateHouseholdSettings();
+  const k = useKitchen();
   const [, go] = useLocation();
   const babies = (members ?? []).filter((m) => m.role === "baby");
   useEffect(() => { if (location.hash === "#iosif") setTimeout(() => document.getElementById("iosif")?.scrollIntoView({ behavior: "smooth" }), 300); }, [isLoading]);
@@ -55,17 +58,18 @@ export default function HouseholdPage() {
       {babies.map((b) => <BabySection key={b.id} baby={b} />)}
 
       <Section title="Regulile casei" hint="Asistentul le respectă în idei, în plan și în rețetele scrise de el.">
-        <button className="surface row-press block w-full px-4 py-3.5 text-left" onClick={() => go("/familie/reguli")}>
-          <span className="line-clamp-3 text-[15px] leading-relaxed">{settings?.principles || "Scrie ce contează la voi: zile de post, ce evitați, ce preferați."}</span>
-          <span className="mt-1.5 block text-[15px] font-medium text-primary">Modifică</span>
-        </button>
+        {settings && <InlineNote value={settings.principles} placeholder="Scrie ce contează la voi: zile de post, ce evitați, ce preferați." saving={saveSettings.isPending}
+          onCommit={async (v) => { await saveSettings.mutateAsync({ data: { principles: v } }); k.refresh(); }} />}
       </Section>
 
       <Notifications />
 
       <Section title="Cont">
         <div className="group-list">
-          {settings && <button className="row justify-between text-[16px]" onClick={() => go("/familie/buget")}><span>Buget pe săptămână</span><span className="text-muted-foreground">{lei(settings.weeklyBudget)}</span></button>}
+          {settings && <InlineRowField label="Buget pe săptămână" numeric suffix="lei" value={String(settings.weeklyBudget)}
+            onCommit={async (v) => { await saveSettings.mutateAsync({ data: { weeklyBudget: Number(v) } }); k.refresh(); }} />}
+          {settings && <InlineRowField label="Numele bucătăriei" value={settings.householdName}
+            onCommit={async (v) => { await saveSettings.mutateAsync({ data: { householdName: v } }); k.refresh(); }} />}
           {!LOCAL && <button className="row text-[16px] text-destructive" onClick={() => supabase.auth.signOut()}><LogOut className="h-5 w-5" />Ieși din cont</button>}
         </div>
       </Section>

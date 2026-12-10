@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Plate } from "@/lib/plate";
 import { useKitchen } from "@/components/kitchen";
 import { useFastingToday } from "@/components/ai-sheets";
+import { MealComposer } from "@/components/inline-edit";
 import { isoDay, mealNow, nextMeal, nowTime, todayDay, weekStartOf } from "@/lib/kitchen";
 import { LOCATION, MEAL, MEALS, amount, expiry, expiryTone, greeting, todayLong } from "@/lib/ro";
 import { cn } from "@/lib/utils";
@@ -111,8 +112,8 @@ function NextMeal({ entry, recipe, slot, planned, onShuffle, onIdeas }: {
         </span>
         <span className="-my-2 -mr-8 h-[124px] w-[124px] shrink-0"><Plate title={title} ingredients={ings} mode="bare" className="h-full w-full" /></span>
       </button>
-      <div className="flex gap-2 px-5 pb-5">
-        <Button size="lg" className="flex-1 bg-[hsl(var(--hero-foreground))] text-[hsl(var(--hero))]" onClick={() => recipe && k.open({ kind: "cook", recipe, servings: recipe.servings, entry })} disabled={!recipe}><Play className="fill-current" />Gătește</Button>
+      <div className="grid grid-cols-2 gap-2 px-5 pb-5">
+        <Button size="lg" className="border-0 bg-[hsl(var(--hero-foreground))] text-[hsl(var(--hero))]" onClick={() => recipe && k.open({ kind: "cook", recipe, servings: recipe.servings, entry })} disabled={!recipe}><Play className="fill-current" />Gătește</Button>
         {planned && entry
           ? <Button size="lg" variant="ghost" className="bg-white/10 text-inherit" onClick={() => go(`/plan?schimba=${entry.id}`)}><Shuffle />Schimbă</Button>
           : <Button size="lg" variant="ghost" className="bg-white/10 text-inherit" onClick={onShuffle}><Shuffle />Alta</Button>}
@@ -146,6 +147,7 @@ function Eaten({ date }: { date: string }) {
     for (const l of logs ?? []) g.set(`${l.title}|${l.time}|${l.mealType}`, [...(g.get(`${l.title}|${l.time}|${l.mealType}`) ?? []), l]);
     return [...g.values()];
   }, [logs]);
+  const [writing, setWriting] = useState(false);
   const remove = async (ls: MealLog[]) => {
     for (const l of ls) await del.mutateAsync({ id: l.id });
     k.refresh();
@@ -153,7 +155,7 @@ function Eaten({ date }: { date: string }) {
   };
   return (
     <Section title="Mâncat azi">
-      {isLoading ? <ListSkeleton rows={2} /> : (
+      {isLoading ? <ListSkeleton rows={2} /> : (groups.length > 0 || !writing) && (
         <div className="group-list">
           {groups.map((ls) => (
             <div key={ls[0].id} className="row">
@@ -165,9 +167,10 @@ function Eaten({ date }: { date: string }) {
               <button className="text-[14px] text-muted-foreground" onClick={() => remove(ls)} aria-label={`Șterge ${ls[0].title}`}>Șterge</button>
             </div>
           ))}
-          <button className="row text-[16px] text-primary" onClick={() => go("/masa")}><Plus className="h-5 w-5" />Notează o masă</button>
+          {!writing && <button className="row text-[16px] text-primary" onClick={() => setWriting(true)}><Plus className="h-5 w-5" />Notează o masă</button>}
         </div>
       )}
+      {writing && <MealComposer onDone={() => setWriting(false)} first={!groups.length} />}
     </Section>
   );
 }
